@@ -28,6 +28,9 @@
     .badge-light-red { background:var(--red-bg); color:var(--red-text); font-weight:600; }
     .badge-light-yellow { background:var(--yellow-bg); color:var(--yellow-text); font-weight:600; }
     .badge-light-green { background:var(--green-bg); color:var(--green-text); font-weight:600; }
+        .badge-media-urgent { background:#B42318; color:#FFFFFF; font-weight:600; }
+    .media-inquiry-alert { background:#FFF5F5; border:1px solid #F0B8B5; border-left:4px solid #D9534F; border-radius:10px; padding:0.55rem 0.85rem; color:#8A1E14; }
+    .media-inquiry-line { padding-top:0.2rem; word-break:break-word; }
     .badge-heat-hot { background:#FFF0E6; color:#C2410C; border:1px solid #FDBA74; font-weight:600; cursor:pointer; }
     .badge-heat-warm { background:#F1F5F9; color:#334155; border:1px solid #CBD5E1; font-weight:600; cursor:pointer; }
     .co-chip { cursor:pointer; user-select:none; font-size:13px; border:1px solid var(--border-soft); background:#FAF7F0; color:#5C5852; }
@@ -1280,6 +1283,33 @@
       const summary = total === 0 ? '' : (replied >= total ? `<span class="badge rounded-pill text-bg-success">${wrIcon('check', 'wr-ico-green')} ${replied}/${total} 已回報</span>` : `<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">${wrIcon('clock', 'wr-ico-amber')} ${replied}/${total} 已回報</span>`);
       return { total, replied, summary, chipsHtml: chips.join(' ') };
     }
+    function parseMediaInquiryComments(c) {
+      const content = String((c && c.content) || '');
+      const lines = [];
+      const re = /【(?:後續)?偵測媒體留言(?:\s+([^】]+))?】([^\n]+)/g;
+      let m;
+      while ((m = re.exec(content)) !== null) {
+        const ts = (m[1] || '').trim();
+        const txt = (m[2] || '').trim();
+        if (txt) lines.push(ts ? `${ts}｜${txt}` : txt);
+      }
+      const isMedia = Boolean(
+        (c && c.media_inquiry) ||
+        (c && c.sop_category === '網路第三類急迫') ||
+        String((c && c.flags) || '').includes('[後續記者索授權]') ||
+        lines.length > 0
+      );
+      return { isMedia, lines };
+    }
+    function buildMediaCommentAlertHtml(c) {
+      const info = parseMediaInquiryComments(c);
+      if (!info.isMedia) return '';
+      if (!info.lines.length) {
+        return `<div class="media-inquiry-alert mb-2 small">${wrIcon('alert', 'wr-ico-red')} <strong>偵測到記者詢問授權</strong>（請點開原文連結確認留言區細節）</div>`;
+      }
+      return `<div class="media-inquiry-alert mb-2 small"><div class="fw-bold mb-1">${wrIcon('alert', 'wr-ico-red')} 偵測到記者留言索授權（共 ${info.lines.length} 則）</div>${info.lines.map(l => `<div class="media-inquiry-line">${escapeHtml(l)}</div>`).join('')}</div>`;
+    }
+
     function renderHeatBadge(c) {
       const cnt = Number(c.media_count) || 1;
       const cid = escapeHtml(c.case_id);
@@ -1653,7 +1683,10 @@
           ? `<div class="alert alert-info py-1 px-2 small mb-2">${wrIcon('bulb', 'wr-ico-amber')} <strong>下一步建議（已奉核待結案）：</strong>單位已奉核，確認無誤請點「${wrIcon('check', 'wr-ico-green')} 核定結案」或於選單標記為已澄清；若有誤請點「↩️ 退回修正」或「${wrIcon('edit')} 逕行修正核定（免退科）」。</div>`
           : '');
 
+      const mediaInfo = parseMediaInquiryComments(c);
+      const mediaCommentAlertHtml = buildMediaCommentAlertHtml(c);
       const attrBadgesHtml = [
+        mediaInfo.isMedia ? '<span class="badge rounded-pill badge-media-urgent">' + wrIcon('alert') + ' 媒體索授權</span>' : '',
         flags.includes('[長官交辦]') ? '<span class="badge rounded-pill text-bg-warning">' + wrIcon('pin', 'wr-ico-blue') + ' 長官交辦</span>' : '',
         flags.includes('[科內交辦/待幕僚核]') ? '<span class="badge rounded-pill text-bg-info">' + wrIcon('building') + ' 單位補登</span>' : '',
         isClarifiedOfficial ? '<span class="badge rounded-pill text-bg-success">' + wrIcon('check', 'wr-ico-green') + ' 已澄清</span>' : '',
@@ -1688,6 +1721,7 @@
         <div class="review-card ${isEmbedded ? 'review-card-embedded' : getLightStripeClass(c.light)}" id="card_${cid}">
           ${obsAlert}${motherClarifyAlert}${nextStepBanner}${relatedHtml}
           ${headerHtml}
+          ${mediaCommentAlertHtml}
           ${timelineHtml}
           <div class="ai-summary-quote my-2 small">
             <div class="d-flex justify-content-between align-items-start gap-2">
@@ -1751,7 +1785,7 @@
               <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                 <div class="d-flex align-items-center gap-1 flex-wrap">
                   <span class="badge rounded-pill px-2 py-1 ${getLightClass(c.light)}">${escapeHtml(c.light)}</span>
-                  ${resolvedDoneTag}${obsTag}${intakeTag}${pendingCloseTag}${returnedTag}${warnTag}${renderHeatBadge(c)}${matrixSummaryHtml}${overdueTag}
+                  ${parseMediaInquiryComments(c).isMedia ? `<span class="badge rounded-pill badge-media-urgent">${wrIcon('alert')} 媒體索授權</span>` : ''}${resolvedDoneTag}${obsTag}${intakeTag}${pendingCloseTag}${returnedTag}${warnTag}${renderHeatBadge(c)}${matrixSummaryHtml}${overdueTag}
                 </div>
                 <span class="small text-muted flex-shrink-0 d-md-none" style="padding-top:2px;">${escapeHtml(formatShortTime(c.collected_at))}</span>
                 <span class="small text-muted flex-shrink-0 d-none d-md-inline" style="padding-top:2px;">${formatDatePair(c.published_at, c.collected_at)}</span>

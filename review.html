@@ -21,6 +21,9 @@
     .badge-light-red { background:var(--red-bg); color:var(--red-text); font-weight:600; }
     .badge-light-yellow { background:var(--yellow-bg); color:var(--yellow-text); font-weight:600; }
     .badge-light-green { background:var(--green-bg); color:var(--green-text); font-weight:600; }
+        .badge-media-urgent { background:#B42318; color:#FFFFFF; font-weight:600; }
+    .media-inquiry-alert { background:#FFF5F5; border:1px solid #F0B8B5; border-left:4px solid #D9534F; border-radius:10px; padding:0.55rem 0.85rem; color:#8A1E14; }
+    .media-inquiry-line { padding-top:0.2rem; word-break:break-word; }
     .badge-heat-hot { background:#FFF0E6; color:#C2410C; border:1px solid #FDBA74; font-weight:600; cursor:pointer; }
     .badge-heat-warm { background:#F1F5F9; color:#334155; border:1px solid #CBD5E1; font-weight:600; cursor:pointer; }
     .auth-overlay { position:fixed; inset:0; background:rgba(255,253,249,0.96); z-index:2000; display:flex; align-items:center; justify-content:center; padding:1rem; }
@@ -587,6 +590,33 @@
       }
     }
 
+    function parseMediaInquiryComments(c) {
+      const content = String((c && c.content) || '');
+      const lines = [];
+      const re = /【(?:後續)?偵測媒體留言(?:\s+([^】]+))?】([^\n]+)/g;
+      let m;
+      while ((m = re.exec(content)) !== null) {
+        const ts = (m[1] || '').trim();
+        const txt = (m[2] || '').trim();
+        if (txt) lines.push(ts ? `${ts}｜${txt}` : txt);
+      }
+      const isMedia = Boolean(
+        (c && c.media_inquiry) ||
+        (c && c.sop_category === '網路第三類急迫') ||
+        String((c && c.flags) || '').includes('[後續記者索授權]') ||
+        lines.length > 0
+      );
+      return { isMedia, lines };
+    }
+    function buildMediaCommentAlertHtml(c) {
+      const info = parseMediaInquiryComments(c);
+      if (!info.isMedia) return '';
+      if (!info.lines.length) {
+        return `<div class="media-inquiry-alert mb-2 small">${wrIcon('alert', 'wr-ico-red')} <strong>偵測到記者詢問授權</strong>（請點開原文連結確認留言區細節）</div>`;
+      }
+      return `<div class="media-inquiry-alert mb-2 small"><div class="fw-bold mb-1">${wrIcon('alert', 'wr-ico-red')} 偵測到記者留言索授權（共 ${info.lines.length} 則）</div>${info.lines.map(l => `<div class="media-inquiry-line">${escapeHtml(l)}</div>`).join('')}</div>`;
+    }
+
     function openMediaLinksModal(caseId) {
       const c = allCases.find(x => x.case_id === caseId);
       if (!c) return;
@@ -657,6 +687,9 @@
         const flags = String(c.flags || '');
         const cnt = Number(c.media_count) || 1;
         const heatBadge = cnt >= 3 ? `<button type="button" class="badge rounded-pill badge-heat-hot js-open-media" data-id="${cid}">${wrIcon("flame", "wr-ico-red")} 擴散升溫 (${cnt}家) ▾</button>` : (cnt === 2 ? `<button type="button" class="badge rounded-pill badge-heat-warm js-open-media" data-id="${cid}">${wrIcon("newspaper")} 2家媒體 ▾</button>` : '');
+        const mediaInfo = parseMediaInquiryComments(c);
+        const mediaBadge = mediaInfo.isMedia ? `<span class="badge rounded-pill badge-media-urgent">${wrIcon('alert')} 媒體索授權</span>` : '';
+        const mediaCommentAlertHtml = buildMediaCommentAlertHtml(c);
         const obsBadge = c.review_status === '觀察中' ? `<span class="badge rounded-pill text-bg-secondary">${wrIcon("eye")} 觀察中</span>` : '';
         const selfBadge = flags.includes('[科內交辦/待幕僚核]') ? `<span class="badge rounded-pill text-bg-info text-dark">單位補登/待幕僚核</span>` : '';
         const myReview = (c.reviews_by_unit && c.reviews_by_unit[currentOffice]) || null;
@@ -677,7 +710,7 @@
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
               <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="badge rounded-pill px-2 py-1 ${getLightClass(c.light)}">${escapeHtml(c.light)}</span>
-                ${obsBadge}${selfBadge}${heatBadge}
+                ${mediaBadge}${obsBadge}${selfBadge}${heatBadge}
                 <span class="badge ${isMain ? 'text-bg-primary' : 'text-bg-secondary'}">${isMain ? '主辦' : '協辦'}</span>
                 ${replyStatusBadge}
                 <span class="meta-mono">${cid}</span><span class="small text-muted">｜${escapeHtml(c.source_type)}</span>
@@ -686,6 +719,7 @@
             </div>
             <h5 class="card-title-lg mb-1">${escapeHtml(c.title)}</h5>
             <div class="small text-muted mb-2">主辦：<strong>${escapeHtml(c.main_unit)}</strong>${c.co_units ? `｜協辦：${escapeHtml(c.co_units)}` : ''}｜行政區：${escapeHtml(c.district || '未指定')}${c.url ? `｜<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener">${wrIcon("link")} 原文</a>` : ''}</div>
+            ${mediaCommentAlertHtml}
             <div class="ai-summary-quote mb-2 small"><strong>摘要：</strong>${escapeHtml(c.summary_30 || '')}</div>
             <details class="mb-2"><summary class="small text-primary" style="cursor:pointer;">展開原始內文</summary><div class="mt-2 p-3 rounded bg-light small" style="white-space:pre-wrap;max-height:220px;overflow-y:auto;">${escapeHtml(c.content || '（無內文）')}</div></details>
             ${returnedBanner}${myLogBanner}
