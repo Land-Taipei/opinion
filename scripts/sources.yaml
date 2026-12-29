@@ -57,7 +57,6 @@ sources:
       - "https://news.ltn.com.tw/rss/society.xml"
       - "https://news.ltn.com.tw/rss/politics.xml"
       - "https://news.ltn.com.tw/rss/business.xml"
-      - "https://estate.ltn.com.tw/rss/all.xml"
     fallback_domain: "ltn.com.tw"
 
   # --- 2. 主流綜合與財經網媒（統一走 Google News site: 穩定收網） ---
