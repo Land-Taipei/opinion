@@ -2179,6 +2179,27 @@
       return 'bg-info-subtle text-info-emphasis border border-info-subtle';
     }
 
+    function parseExposureTimeMs(it) {
+      const s = String((it && it.published_at) || '').trim().replace('T', ' ').replace(/-/g, '/');
+      if (!s) return 0;
+      const ms = new Date(s).getTime();
+      return isNaN(ms) ? 0 : ms;
+    }
+    function getSortedExposureItems(items) {
+      const arr = Array.isArray(items) ? items.slice() : [];
+      arr.sort((a, b) => parseExposureTimeMs(b) - parseExposureTimeMs(a));
+      return arr;
+    }
+    function formatReadableUrl(rawUrl) {
+      const s = String(rawUrl || '').trim();
+      if (!s) return '';
+      try {
+        return decodeURI(s);
+      } catch (e) {
+        return s;
+      }
+    }
+
     function getSelectedPrExposureIndices() {
       const box = document.getElementById('prExpListBox');
       if (!box) return [];
@@ -2214,8 +2235,9 @@
 
     async function removePrExposureItem(prId, idx, btnEl) {
       const p = allPressReleases.find(x => x.pr_id === prId);
-      if (!p || !Array.isArray(p.exposure_items) || !p.exposure_items[idx]) return;
-      const it = p.exposure_items[idx];
+      const sortedItems = getSortedExposureItems(p && p.exposure_items);
+      if (!p || !sortedItems[idx]) return;
+      const it = sortedItems[idx];
       const label = `【${it.source || '媒體'}】${decodeEntitiesText(it.title || '').slice(0, 32)}`;
       if (!window.confirm(`確定要刪除這則誤抓露出嗎？\n\n${label}\n\n（刪除後將加入排除清單，未來自動專搜不會再抓回，並自動重算露出家數與告警狀態）`)) {
         return;
@@ -2257,7 +2279,7 @@
       const p = allPressReleases.find(x => x.pr_id === prId);
       if (!p) return;
       currentPrExpId = prId;
-      const items = Array.isArray(p.exposure_items) ? p.exposure_items : [];
+      const items = getSortedExposureItems(p.exposure_items);
       const cnt = Math.max(Number(p.exposure_count) || 0, items.length);
 
       document.getElementById('prExpHeaderBox').innerHTML = `
@@ -2352,7 +2374,7 @@
     function buildPrExposureCopyText(prId) {
       const p = allPressReleases.find(x => x.pr_id === prId);
       if (!p) return '';
-      const allItems = Array.isArray(p.exposure_items) ? p.exposure_items : [];
+      const allItems = getSortedExposureItems(p.exposure_items);
       const selIdx = getSelectedPrExposureIndices();
       const chosen = allItems.length
         ? (selIdx.length ? selIdx.map(i => allItems[i]).filter(Boolean) : [])
@@ -2373,8 +2395,9 @@
         lines.push('', '📰 各家媒體報導清單：');
         chosen.forEach((it, idx) => {
           const dt = (it.published_at || '').slice(5, 10);
+          if (idx > 0) lines.push('');
           lines.push(`${idx + 1}. 【${it.source || '媒體'}】${decodeEntitiesText(it.title || '')}${dt ? '（' + dt + '）' : ''}`);
-          if (it.url) lines.push(`   ${it.url}`);
+          if (it.url) lines.push(formatReadableUrl(it.url));
         });
       } else if (!allItems.length && p.exposure_sources) {
         lines.push('', `露出媒體：${p.exposure_sources}`);

@@ -1256,6 +1256,27 @@
       }
     }
 
+    function parseExposureTimeMs(it) {
+      const s = String((it && it.published_at) || '').trim().replace('T', ' ').replace(/-/g, '/');
+      if (!s) return 0;
+      const ms = new Date(s).getTime();
+      return isNaN(ms) ? 0 : ms;
+    }
+    function getSortedExposureItems(items) {
+      const arr = Array.isArray(items) ? items.slice() : [];
+      arr.sort((a, b) => parseExposureTimeMs(b) - parseExposureTimeMs(a));
+      return arr;
+    }
+    function formatReadableUrl(rawUrl) {
+      const s = String(rawUrl || '').trim();
+      if (!s) return '';
+      try {
+        return decodeURI(s);
+      } catch (e) {
+        return s;
+      }
+    }
+
     function getOfficeSelectedExpIndices() {
       const box = document.getElementById('officePrExpList');
       if (!box) return [];
@@ -1292,7 +1313,7 @@
       const p = officePressReleases.find(x => x.pr_id === prId);
       if (!p) return;
       currentOfficePrId = prId;
-      const items = Array.isArray(p.exposure_items) ? p.exposure_items : [];
+      const items = getSortedExposureItems(p.exposure_items);
       const cnt = Math.max(Number(p.exposure_count) || 0, items.length);
 
       document.getElementById('officePrExpHeader').innerHTML = `
@@ -1422,7 +1443,7 @@
     document.getElementById('officePrExpCopyBtn').addEventListener('click', async (e) => {
       const p = officePressReleases.find(x => x.pr_id === currentOfficePrId);
       if (!p) return;
-      const allItems = Array.isArray(p.exposure_items) ? p.exposure_items : [];
+      const allItems = getSortedExposureItems(p.exposure_items);
       const selIdx = getOfficeSelectedExpIndices();
       const chosen = allItems.length
         ? (selIdx.length ? selIdx.map(i => allItems[i]).filter(Boolean) : [])
@@ -1442,8 +1463,9 @@
         lines.push('', '📰 各家媒體報導清單：');
         chosen.forEach((it, idx) => {
           const dt = (it.published_at || '').slice(5, 10);
+          if (idx > 0) lines.push('');
           lines.push(`${idx + 1}. 【${it.source || '媒體'}】${it.title || ''}${dt ? '（' + dt + '）' : ''}`);
-          if (it.url) lines.push(`   ${it.url}`);
+          if (it.url) lines.push(formatReadableUrl(it.url));
         });
       } else if (!allItems.length && p.exposure_sources) {
         lines.push('', `露出媒體：${p.exposure_sources}`);
