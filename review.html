@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>權責單位初審與回覆台｜北市地政智慧輿情戰情室</title>
+    <meta name="theme-color" content="#D6EBDE" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="輿情回覆" />
+  <link rel="manifest" href="manifest-review.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/review-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/review-180.png" />
+  <link href="vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    :root { --bg-cream:#FFFDF9; --card-bg:#FFFFFF; --border-soft:#EAE5DC; --text-main:#2F2E2C; --red-bg:#FDECEC; --red-text:#B42318; --yellow-bg:#FEF6E0; --yellow-text:#9A6700; --green-bg:#E8F6EE; --green-text:#146C43; --accent-soft:#4A6B82; }
+    body { background-color:var(--bg-cream); color:var(--text-main); font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; font-size:16px; }
+    .navbar-soft { background:#FFFFFF; border-bottom:1px solid var(--border-soft); }
+    .office-card { background:var(--card-bg); border:1px solid var(--border-soft); border-radius:16px; padding:1.25rem; margin-bottom:1rem; box-shadow:0 2px 8px rgba(0,0,0,0.02); }
+    .badge-light-red { background:var(--red-bg); color:var(--red-text); font-weight:600; }
+    .badge-light-yellow { background:var(--yellow-bg); color:var(--yellow-text); font-weight:600; }
+    .badge-light-green { background:var(--green-bg); color:var(--green-text); font-weight:600; }
+    .badge-heat-hot { background:#FFF0E6; color:#C2410C; border:1px solid #FDBA74; font-weight:600; cursor:pointer; }
+    .badge-heat-warm { background:#F1F5F9; color:#334155; border:1px solid #CBD5E1; font-weight:600; cursor:pointer; }
+    .auth-overlay { position:fixed; inset:0; background:rgba(255,253,249,0.96); z-index:2000; display:flex; align-items:center; justify-content:center; padding:1rem; }
+    .auth-box { max-width:420px; width:100%; background:#FFFFFF; border:1px solid var(--border-soft); border-radius:16px; padding:2rem; box-shadow:0 8px 24px rgba(0,0,0,0.05); }
+    .pw-toggle-btn { border-color:#DEE2E6; background:#FFFFFF; color:#6C757D; }
+    .pw-toggle-btn:hover { background:#F8F9FA; color:#212529; }
+    .contact-highlight { color:#B42318 !important; font-weight:700; background:#FDECEC; padding:0.35rem 0.6rem; border-radius:8px; }
+    .pill-filter-group { display:inline-flex; gap:0.32rem; flex-wrap:wrap; background:#FAF7F0; border:1px solid var(--border-soft); border-radius:999px; padding:0.2rem; }
+    .pill-filter-group .btn { border-radius:999px !important; border:1px solid transparent; padding:0.26rem 0.72rem; font-size:0.84rem; background:transparent; color:#5A544C; }
+    .pill-filter-group .btn:hover { background:#F2ECE1; color:#262523; }
+    .pill-filter-group .btn.active,
+    .pill-filter-group .btn.btn-primary,
+    .pill-filter-group .btn.btn-dark { background:#FFFFFF !important; border-color:#C6DAE8 !important; color:#1F4158 !important; font-weight:700; box-shadow:0 1px 3px rgba(31,65,88,0.08); }
+
+    /* === v4.6 暖系柔和莫蘭迪視覺系統 === */
+    main { padding-bottom: 5.5rem !important; }
+    .navbar-soft { background-color: rgba(255, 255, 255, 0.96); backdrop-filter: blur(6px); border-bottom: 1px solid #EAE3D5; }
+    .btn { border-radius: 10px; font-weight: 500; transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease; }
+    .btn-sm { border-radius: 9px; }
+
+    /* 柔化 Bootstrap 高飽和白字按鈕 → 粉彩底＋深墨色字 */
+    .btn-primary { background-color: #E3EEF6; border-color: #BDD4E5; color: #1F4158; font-weight: 600; }
+    .btn-primary:hover, .btn-primary:focus { background-color: #D2E4F1; border-color: #A6C6DD; color: #173245; }
+    .btn-primary:disabled, .btn-primary.disabled { background-color: #EFF4F8; border-color: #D8E4ED; color: #7C92A3; }
+    .btn-outline-primary { background-color: #FFFFFF; border-color: #C3D8E7; color: #2B5470; }
+    .btn-outline-primary:hover, .btn-outline-primary:focus { background-color: #EBF3F9; border-color: #A8C6DC; color: #1D3E54; }
+
+    .btn-success { background-color: #E2F2E9; border-color: #B2DEC5; color: #145937; font-weight: 600; }
+    .btn-success:hover, .btn-success:focus { background-color: #D1EBD9; border-color: #98D1B1; color: #0F472B; }
+    .btn-outline-success { background-color: #FFFFFF; border-color: #B9DEC9; color: #19643E; }
+    .btn-outline-success:hover, .btn-outline-success:focus { background-color: #EAF7F0; border-color: #9BD0B3; color: #124E30; }
+
+    .btn-dark { background-color: #ECE7DE; border-color: #D2C9BA; color: #2F2E2C; font-weight: 600; }
+    .btn-dark:hover, .btn-dark:focus { background-color: #E1DACD; border-color: #C4B9A6; color: #1F1E1C; }
+    .btn-outline-dark { background-color: #FFFFFF; border-color: #D9D2C6; color: #4A4640; }
+    .btn-outline-dark:hover, .btn-outline-dark:focus { background-color: #F6F2EA; border-color: #C9C0B1; color: #2F2E2C; }
+
+    .btn-outline-warning { background-color: #FFFDF7; border-color: #EAD08D; color: #7A5200; }
+    .btn-outline-warning:hover, .btn-outline-warning:focus { background-color: #FEF4D6; border-color: #DFBE6A; color: #614000; }
+
+    .btn-outline-danger { background-color: #FFFDFD; border-color: #F0B8B5; color: #A6261B; }
+    .btn-outline-danger:hover, .btn-outline-danger:focus { background-color: #FDECEC; border-color: #E69E9A; color: #8A1E14; }
+
+    .btn-outline-info { background-color: #FFFFFF; border-color: #B8D6DE; color: #255B69; }
+    .btn-outline-info:hover, .btn-outline-info:focus { background-color: #EAF5F8; border-color: #9AC4D0; color: #1A4652; }
+
+    .btn-outline-secondary { background-color: #FFFFFF; border-color: #DCD6CB; color: #4E4A44; }
+    .btn-outline-secondary:hover, .btn-outline-secondary:focus { background-color: #F6F2EA; border-color: #CCC4B6; color: #2F2E2C; }
+
+    /* 柔化高飽和徽章 */
+    .text-bg-primary { background-color: #E3EEF6 !important; color: #1F4158 !important; border: 1px solid #C4D9E8; }
+    .text-bg-dark { background-color: #EFEAE1 !important; color: #3A352F !important; border: 1px solid #D6CEC1; }
+    .text-bg-danger { background-color: #FCE5E5 !important; color: #A62117 !important; border: 1px solid #F2BBBA; }
+    .text-bg-warning { background-color: #FEF3D3 !important; color: #7C5100 !important; border: 1px solid #F0D996; }
+    .text-bg-success { background-color: #E2F2E9 !important; color: #145937 !important; border: 1px solid #B5DEC7; }
+    .text-bg-info { background-color: #E5F3F7 !important; color: #1E5666 !important; border: 1px solid #BBDCE6; }
+
+    /* 卡片左側燈號色條與字體層級 */
+    .light-stripe-red { border-left: 4px solid #E0827E !important; }
+    .light-stripe-yellow { border-left: 4px solid #E6BA5C !important; }
+    .light-stripe-green { border-left: 4px solid #78B894 !important; }
+    .card-title-lg { font-size: 1.05rem; font-weight: 700; line-height: 1.45; color: #262523; }
+    .meta-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; color: #8A837A; }
+    .ai-summary-quote { background: #FAF7F0; border-left: 3px solid #D5C8B3; border-radius: 0 10px 10px 0; padding: 0.55rem 0.85rem; }
+    .add-co-chip { cursor:pointer; user-select:none; font-size:12.5px; border:1px solid var(--border-soft); background:#FAF7F0; color:#5C5852; }
+    .add-co-chip.active { background:#4A6B82; color:#FFFFFF; border-color:#4A6B82; }
+
+    .outcome-pill { cursor:pointer; user-select:none; border:1px solid var(--border-soft); background:#FAF7F0; color:#4A4640; border-radius:999px; padding:0.25rem 0.7rem; font-size:0.83rem; font-weight:500; }
+    .outcome-pill.active { background:#E3EEF6; color:#1F4158; border-color:#A8C6DC; font-weight:700; }
+    .req-star { color:#B42318; font-weight:700; margin-left:2px; }
+    .kw-rule-hint { font-size:12px; color:#7A746C; }
+    .kw-preview-box { background:#EEF5FA; border:1px solid #C6DAE8; color:#1F4158; border-radius:8px; padding:0.32rem 0.65rem; font-size:12.5px; }
+    .kw-symbol-warn { background:#FEF6E0; border:1px solid #EAD08D; color:#7A5200; border-radius:8px; padding:0.32rem 0.65rem; font-size:12.5px; }
+
+    /* === v4.22 全站三段響應式字級（舒適閱讀版＋A/A+/A++ 三段動態放大｜標題列鎖定防爆版） === */
+    body { font-size: calc(15.5px + var(--wr-fs-delta, 0px)); }
+    .card-title-lg, .mobile-card-title { font-size: calc(17px + var(--wr-fs-delta, 0px)); line-height: 1.45; }
+    .section-title { font-size: calc(15px + var(--wr-fs-delta, 0px)); }
+    .small, small { font-size: calc(14px + var(--wr-fs-delta, 0px)); }
+    .badge { font-size: calc(12.5px + var(--wr-fs-delta, 0px)); }
+    .meta-mono { font-size: calc(12.5px + var(--wr-fs-delta, 0px)); }
+    .btn-sm { font-size: calc(14px + var(--wr-fs-delta, 0px)); }
+    .form-control-sm, .form-select-sm { font-size: calc(16px + var(--wr-fs-delta, 0px)); }
+    .status-tabs-scroll .nav-link { font-size: calc(14.5px + var(--wr-fs-delta, 0px)); padding: 0.36rem 0.72rem; }
+    .mobile-card-summary { font-size: calc(14px + var(--wr-fs-delta, 0px)); }
+    .mobile-pill-btn { font-size: calc(14px + var(--wr-fs-delta, 0px)); }
+    .co-chip, .office-toggle-btn, .add-co-chip { font-size: calc(13px + var(--wr-fs-delta, 0px)); }
+    .pill-filter-group .btn { font-size: calc(13.5px + var(--wr-fs-delta, 0px)); }
+    .dropdown-menu { font-size: calc(14.5px + var(--wr-fs-delta, 0px)); }
+
+    /* 鎖定頂部標題列字級不隨 A+/A++ 膨脹，避免手機單行工具列擠壓爆版 */
+    .navbar-soft { --wr-fs-delta: 0px; font-size: 15px; }
+    .navbar-soft .btn-sm { font-size: 13px; }
+    .navbar-soft .badge { font-size: 12px; }
+    .navbar-soft .dropdown-menu { font-size: 14.5px; }
+
+    /* === v4.22c 操作說明速查視窗與手機篩選列精簡 === */
+    .filter-util-wrap { --wr-fs-delta: 0px; }
+    .filter-util-wrap .btn-sm { font-size: 13px; padding: 0.24rem 0.5rem; }
+    .help-sec-title { font-size: calc(14.5px + var(--wr-fs-delta, 0px)); font-weight: 700; color: #2B5470; margin-bottom: 0.45rem; display: flex; align-items: center; }
+    .help-step-box { background: #FAF7F0; border: 1px solid var(--border-soft); border-radius: 12px; padding: 0.65rem 0.85rem; }
+    .help-step-num { display: inline-flex; align-items: center; justify-content: center; width: 1.35em; height: 1.35em; border-radius: 50%; background: #E3EEF6; color: #1F4158; font-weight: 700; font-size: 0.85em; margin-right: 0.35rem; flex-shrink: 0; }
+    .help-table { font-size: calc(13.5px + var(--wr-fs-delta, 0px)); margin-bottom: 0; }
+    .help-table th { background: #FAF7F0; color: #4A4640; font-weight: 700; white-space: nowrap; }
+    .help-table td { vertical-align: top; }
+    .help-tip-list li { margin-bottom: 0.3rem; }
+    .help-tip-list li:last-child { margin-bottom: 0; }
+
+    @media (max-width: 575.98px) {
+      .pill-filter-group .btn { padding: 0.22rem 0.5rem; }
+    }
+    @media (max-width: 767.98px) {
+      .mobile-action-grid .btn { padding-left: 0.5rem; padding-right: 0.5rem; }
+    }
+
+    @media (min-width: 576px) and (max-width: 991.98px) {
+      body { font-size: calc(16px + var(--wr-fs-delta, 0px)); }
+      .card-title-lg, .mobile-card-title { font-size: calc(17.5px + var(--wr-fs-delta, 0px)); line-height: 1.46; }
+      .section-title { font-size: calc(15.5px + var(--wr-fs-delta, 0px)); }
+      .small, small { font-size: calc(14px + var(--wr-fs-delta, 0px)); }
+      .badge { font-size: calc(12.5px + var(--wr-fs-delta, 0px)); }
+      .meta-mono { font-size: calc(12.5px + var(--wr-fs-delta, 0px)); }
+      .btn-sm { font-size: calc(14px + var(--wr-fs-delta, 0px)); }
+      .form-control-sm, .form-select-sm { font-size: calc(15px + var(--wr-fs-delta, 0px)); }
+      .status-tabs-scroll .nav-link { font-size: calc(14.5px + var(--wr-fs-delta, 0px)); padding: 0.38rem 0.78rem; }
+      .navbar-soft .btn-sm { font-size: 13.5px; }
+    }
+
+    @media (min-width: 992px) {
+      body { font-size: calc(16px + var(--wr-fs-delta, 0px)); }
+      .card-title-lg { font-size: calc(17.5px + var(--wr-fs-delta, 0px)); line-height: 1.48; }
+      .section-title { font-size: calc(15.5px + var(--wr-fs-delta, 0px)); }
+      .small, small { font-size: calc(14px + var(--wr-fs-delta, 0px)); }
+      .badge { font-size: calc(12.5px + var(--wr-fs-delta, 0px)); }
+      .meta-mono { font-size: calc(12.5px + var(--wr-fs-delta, 0px)); }
+      .btn-sm { font-size: calc(14px + var(--wr-fs-delta, 0px)); }
+      .form-control-sm, .form-select-sm { font-size: calc(14.5px + var(--wr-fs-delta, 0px)); }
+      .status-tabs-scroll .nav-link { font-size: calc(14.5px + var(--wr-fs-delta, 0px)); padding: 0.42rem 0.85rem; }
+      table.table { font-size: calc(15.5px + var(--wr-fs-delta, 0px)); }
+      .navbar-soft .btn-sm { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="authOverlay" class="auth-overlay d-none">
+    <div class="auth-box text-center">
+      <h5 class="fw-bold mb-2"><i data-ico="building" data-ico-cls="wr-ico-blue"></i>權責單位初審與回覆台</h5>
+      <p class="text-muted small mb-4">請輸入所屬單位通行碼（局本部各科、開發總隊、各地所適用）</p>
+      <div class="input-group input-group-lg mb-3">
+        <input type="password" id="officeKeyInput" class="form-control" placeholder="請輸入單位通行碼" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" />
+        <button class="btn pw-toggle-btn" type="button" id="togglePwBtn" title="顯示／隱藏通行碼" aria-label="顯示或隱藏通行碼"><i data-ico="eye" data-ico-cls="wr-ico-only"></i></button>
+      </div>
+      <div id="authError" class="text-danger small mb-3 d-none"></div>
+      <button id="authSubmitBtn" class="btn btn-dark w-100 py-2">進入單位專區</button>
+      <div id="authContactHint" class="text-muted small mt-3" style="font-size:0.8rem;">如忘記通行碼，請洽新聞聯絡人</div>
+    </div>
+  </div>
+
+  <nav class="navbar navbar-soft sticky-top py-2">
+    <div class="container-fluid px-3 px-md-4 flex-nowrap gap-2">
+      <div class="d-flex align-items-center gap-1 gap-md-2 min-w-0">
+        <span class="fw-bold fs-6 fs-md-5 text-truncate" style="color:var(--accent-soft);">
+          <i data-ico="building" data-ico-cls="wr-ico-blue"></i><span class="d-none d-md-inline">權責單位初審與回覆台</span><span class="d-md-none">單位回覆台</span>
+        </span>
+        <span id="officeBadge" class="badge rounded-pill text-bg-primary flex-shrink-0">未登入</span>
+        <span id="caseCountBadge" class="badge rounded-pill text-bg-light border text-dark flex-shrink-0 d-none d-sm-inline">0 筆</span>
+      </div>
+      <div class="d-flex align-items-center gap-1 gap-md-2 flex-shrink-0">
+        <button id="openSelfIntakeBtn" class="btn btn-primary btn-sm px-2">＋ <span class="d-none d-sm-inline">交辦補登</span><span class="d-sm-none">補登</span></button>
+        <a id="openHelperCanvasBtn" href="https://share.gemini.google/RoROt3FiDy9z" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm px-2" title="AI 研析助手"><i data-ico="sparkles" data-ico-cls="wr-ico-only"></i><span class="d-none d-md-inline ms-1">AI 研析助手</span></a>
+        <button id="openOfficeS2Btn" class="btn btn-outline-warning btn-sm px-2 d-none" title="專案追蹤詞"><i data-ico="target" data-ico-cls="wr-ico-only"></i><span class="d-none d-md-inline ms-1">專案追蹤詞</span></button>
+        <a id="openOfficeS3Btn" href="errand.html" class="btn btn-outline-info btn-sm px-2 d-none" title="原始貼文牆（僅供瀏覽）"><i data-ico="clipboard" data-ico-cls="wr-ico-only"></i><span class="d-none d-md-inline ms-1">原始貼文牆</span></a>
+        <button type="button" class="btn btn-outline-secondary btn-sm wr-fs-btn d-none d-md-inline-flex" data-font-scale-btn title="字級：標準（點擊切換 A／A+／A++）">A</button>
+        <button type="button" class="btn btn-outline-info btn-sm px-2 d-none d-md-inline-flex align-items-center text-nowrap" id="openHelpBtn" data-bs-toggle="modal" data-bs-target="#officeHelpModal" title="操作說明"><i data-ico="help" data-ico-cls="wr-ico-only"></i><span class="ms-1">操作說明</span></button>
+        <button id="refreshBtn" class="btn btn-outline-secondary btn-sm px-2" title="重新整理"><i data-ico="refresh" data-ico-cls="wr-ico-only"></i><span class="d-none d-md-inline ms-1">重新整理</span></button>
+        <button id="logoutBtn" class="btn btn-link btn-sm text-muted text-decoration-none px-1 px-md-2">登出</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-3 py-md-4" style="max-width:980px;">
+    <!-- v4.22g 主分頁切換：輿情派案 vs 本科新聞稿曝光 -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div class="pill-filter-group" id="officeViewTabs">
+        <button type="button" class="btn btn-primary active" data-view="CASES"><i data-ico="clipboard" data-ico-cls="wr-ico-blue"></i>輿情派案 <span id="tabCasesCnt" class="badge rounded-pill text-bg-light border text-dark ms-1">0</span></button>
+        <button type="button" class="btn btn-outline-primary" data-view="PRESS"><i data-ico="megaphone" data-ico-cls="wr-ico-blue"></i>本科新聞稿曝光 <span id="tabPressCnt" class="badge rounded-pill text-bg-info ms-1 d-none">0</span></button>
+      </div>
+      <div class="d-inline-flex d-md-none align-items-center gap-1 ms-auto flex-shrink-0 filter-util-wrap">
+        <button type="button" class="btn btn-outline-info btn-sm d-inline-flex align-items-center text-nowrap" id="openHelpBtnMobile" data-bs-toggle="modal" data-bs-target="#officeHelpModal" title="操作說明"><i data-ico="help"></i>說明</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm wr-fs-btn wr-fs-btn-compact" data-font-scale-btn title="字級：標準（點擊切換 A／A+／A++）">A</button>
+      </div>
+    </div>
+
+    <div id="casesFilterWrap" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+        <div class="pill-filter-group order-1" id="replyFilterGroup">
+          <button type="button" class="btn btn-primary active" data-reply="ALL">全部狀態</button>
+          <button type="button" class="btn btn-outline-primary" data-reply="PENDING"><i data-ico="clock" data-ico-cls="wr-ico-amber"></i>待回覆</button>
+          <button type="button" class="btn btn-outline-primary" data-reply="REPLIED"><i data-ico="check" data-ico-cls="wr-ico-green"></i>已回覆</button>
+        </div>
+        <div class="pill-filter-group order-3 order-md-2" id="roleFilterGroup">
+          <button type="button" class="btn btn-dark active" data-role="ALL">全部（主辦＋協辦）</button>
+          <button type="button" class="btn btn-outline-dark" data-role="MAIN">僅主辦</button>
+          <button type="button" class="btn btn-outline-dark" data-role="CO">僅協辦</button>
+        </div>
+      </div>
+      <div class="small text-muted">顯示「追蹤中」、「觀察中」及本單位補登之交辦案。</div>
+    </div>
+
+    <div id="toastArea" class="mb-3"></div>
+    <div id="loadingBox" class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>載入本單位案件中...</div>
+    <div id="emptyBox" class="text-center py-5 text-muted d-none">目前沒有符合條件的案件。</div>
+    <div id="cardList"></div>
+
+    <!-- v4.22g 本科新聞稿媒體露出追蹤區（唯讀瀏覽＋一鍵複製成果） -->
+    <div id="officePressSection" class="d-none">
+      <div class="alert alert-light border small py-2 px-3 mb-3">
+        <i data-ico="megaphone" data-ico-cls="wr-ico-blue"></i><strong>本單位新聞稿媒體露出追蹤：</strong>官網上架後約 30 分鐘自動匯入，系統每 30 分鐘主動專搜主流網媒與社群露出（例行稿追蹤 7 天、澄清稿追蹤 72 小時）；點擊「曝光 N 家」可檢視各家報導連結並一鍵複製彙報清單。
+      </div>
+      <div id="officePressLoading" class="text-center py-4 text-muted d-none"><div class="spinner-border spinner-border-sm me-2"></div>載入本單位新聞稿露出資料中...</div>
+      <div id="officePressEmpty" class="text-center py-5 text-muted d-none">本單位近期尚無追蹤中之新聞稿或澄清稿。</div>
+      <div id="officePressList"></div>
+    </div>
+  </main>
+
+  <!-- 單位交辦補建 Modal（鎖定本單位） -->
+  
+  <!-- P4 私人雲端附圖檢視 Modal（走 GAS getImage 驗證代理） -->
+  <div class="modal fade" id="imageViewerModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content" style="border-radius:16px;">
+        <div class="modal-header border-bottom-0 pb-1">
+          <h6 class="modal-title fw-bold"><i data-ico="image"></i>案件附圖檢視（私人雲端驗證代理）</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body pt-2 text-center" id="imageViewerBody"></div>
+        <div class="modal-footer border-top-0">
+          <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="selfIntakeModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content" style="border-radius:16px;">
+        <div class="modal-header border-bottom-0 pb-1">
+          <h5 class="modal-title fw-bold">＋ 單位交辦補登（鎖定本單位）</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body pt-2">
+          <div class="alert alert-light border small py-2 mb-2">主辦單位已鎖定為：<strong id="lockedOfficeName"></strong>（送出後自動標記 <code>[科內交辦/待幕僚核]</code> 供幕僚納管）。</div>
+          <div id="selfCollisionAlert" class="alert alert-warning small d-none"></div>
+          <div class="row g-2">
+            <div class="col-12 mb-1">
+              <div class="p-2 rounded border bg-light">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <span class="small fw-semibold"><i data-ico="camera"></i>截圖／附圖（最多 3 張，可 Ctrl+V 貼上）</span>
+                  <div class="d-flex gap-1">
+                    <label class="btn btn-outline-secondary btn-sm py-0 px-2 mb-0" style="cursor:pointer;">
+                      <i data-ico="camera"></i>選擇／拍攝截圖
+                      <input type="file" id="siImageInput" accept="image/*" multiple class="d-none" />
+                    </label>
+                    <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 d-none" id="siAiPrefillBtn"><i data-ico="sparkles"></i>AI 讀圖預填</button>
+                  </div>
+                </div>
+                <div id="siImagePreview" class="d-flex flex-wrap gap-2"></div>
+                <div class="small text-muted mt-1" style="font-size:12px;">存於內部雲端，僅限驗證檢視；「AI 讀圖預填」不會取代已填寫的內容。</div>
+              </div>
+            </div>
+            <div class="col-12">
+              <label class="form-label small text-muted mb-1">案件標題 *</label>
+              <input type="text" id="siTitle" class="form-control form-control-sm" placeholder="輸入交辦案件標題..." />
+            </div>
+            <div class="col-12 col-md-8">
+              <label class="form-label small text-muted mb-1">原始連結（選填）</label>
+              <input type="url" id="siUrl" class="form-control form-control-sm" placeholder="https://..." />
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="form-label small text-muted mb-1">燈號</label>
+              <select id="siLight" class="form-select form-select-sm"><option value="紅燈">紅燈</option><option value="黃燈" selected>黃燈</option><option value="綠燈">綠燈</option></select>
+            </div>
+            <div class="col-12">
+              <label class="form-label small text-muted mb-1">交辦內容／備註</label>
+              <textarea id="siContent" class="form-control form-control-sm" rows="3" placeholder="簡述長官交辦重點..."></textarea>
+            </div>
+            <div class="col-12 mt-1">
+              <button class="btn btn-link p-0 text-decoration-none text-muted small" type="button" data-bs-toggle="collapse" data-bs-target="#siAdvancedCollapse">
+                <i data-ico="sliders"></i>進階設定（關聯既有案號／無連結比對關鍵字） ▾
+              </button>
+              <div class="collapse mt-2" id="siAdvancedCollapse">
+                <div class="row g-2 p-2 rounded border bg-light">
+                  <div class="col-12 col-md-6">
+                    <label class="form-label small text-muted mb-1">比對關鍵字（無連結時選填）</label>
+                    <input type="text" id="siAnchor" class="form-control form-control-sm" placeholder="例：實價登錄, 預售屋" />
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <label class="form-label small text-muted mb-1">關聯既有案號（選填）</label>
+                    <input type="text" id="siRelatedId" class="form-control form-control-sm" placeholder="例：TP20261219-uwt9" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top-0">
+          <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-warning btn-sm d-none" id="siForceBtn">仍強制補登</button>
+          <button type="button" class="btn btn-primary btn-sm" id="siSubmitBtn">送出補登</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 媒體來源清單 Modal -->
+  <div class="modal fade" id="mediaLinksModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius:16px;">
+        <div class="modal-header border-bottom-0 pb-1"><h6 class="modal-title fw-bold"><i data-ico="radio"></i>累計報導媒體清單</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body pt-2" id="mediaLinksModalBody"></div>
+        <div class="modal-footer border-top-0"><button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">關閉</button></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- v4.19 業務科臨時授權：哨兵 2 號盯梢 Modal（單科上限 3 組，僅增刪本單位詞） -->
+  <div class="modal fade" id="officeS2Modal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content" style="border-radius:16px;">
+        <div class="modal-header border-bottom-0 pb-1">
+          <h6 class="modal-title fw-bold"><i data-ico="target" data-ico-cls="wr-ico-blue"></i>專案追蹤詞設定（本科授權有效至 <span id="officeS2ExpText"></span>）</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body pt-2 small">
+          <div class="alert alert-light border py-2 px-3 mb-2">本科同時生效上限 <strong>3 組</strong>（預設 24h），僅可追加或刪除本單位關鍵字；抓回資料將自動進入戰情室 AI 初審。</div>
+          <div class="row g-2 align-items-end mb-1">
+            <div class="col-12 col-md-5"><label class="form-label text-muted mb-1">新增關鍵字（至少 2 字）</label><input type="text" id="os2KwInput" class="form-control form-control-sm" placeholder="例如：預售屋 紅單" /></div>
+            <div class="col-6 col-md-3"><label class="form-label text-muted mb-1">追蹤時數</label><select id="os2TtlSel" class="form-select form-select-sm"><option value="12">12 小時</option><option value="24" selected>24 小時</option><option value="48">48 小時</option><option value="72">72 小時</option></select></div>
+            <div class="col-6 col-md-4"><button type="button" class="btn btn-primary btn-sm w-100" id="os2AddBtn">＋ 新增追蹤詞</button></div>
+          </div>
+          <div class="kw-rule-hint mb-2">輸入規則：單一詞直接輸入；<strong>兩詞同時符合請用「空格」隔開</strong>（如 <code>社子島 補償費</code>）。</div>
+          <div id="os2AndPreview" class="kw-preview-box mb-2 d-none"></div>
+          <div id="os2SymbolWarn" class="kw-symbol-warn mb-2 d-none"></div>
+          <div id="os2WarnBox" class="alert alert-warning py-1 px-2 small d-none mb-2"></div>
+          <div id="os2ListBox"></div>
+        </div>
+        <div class="modal-footer border-top-0">
+          <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v4.22c 權責單位操作說明速查 Modal -->
+  <div class="modal fade" id="officeHelpModal" tabindex="-1" aria-labelledby="officeHelpModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content" style="border-radius:16px;">
+        <div class="modal-header border-bottom-0 pb-2">
+          <h5 class="modal-title fw-bold" id="officeHelpModalTitle"><i data-ico="help" data-ico-cls="wr-ico-blue"></i>權責單位操作說明</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
+        </div>
+        <div class="modal-body pt-0 small">
+          <!-- 區塊 1：3 步驟快速上手 -->
+          <div class="help-sec-title"><i data-ico="check" data-ico-cls="wr-ico-green"></i>三步驟快速上手</div>
+          <div class="help-step-box mb-3">
+            <div class="d-flex align-items-start mb-2">
+              <span class="help-step-num">1</span>
+              <div><strong>篩選待辦案件：</strong>點上方「<strong>待回覆</strong>」快速找出本單位尚未回報的案件；也可用「僅主辦／僅協辦」切換檢視。</div>
+            </div>
+            <div class="d-flex align-items-start mb-2">
+              <span class="help-step-num">2</span>
+              <div><strong>檢視內容並選進度：</strong>展開原始內文確認詳情後，於「<strong>處理進度</strong>」下拉選擇目前狀態、填寫重點並按「<strong>送出回報</strong>」。</div>
+            </div>
+            <div class="d-flex align-items-start">
+              <span class="help-step-num">3</span>
+              <div><strong>後續更新或修正：</strong>送出後隨時可點「<strong>修改／補充回報</strong>」更新進度；若被幕僚退回，卡片頂部會以紅框註明原因，依提示修正重送即可。</div>
+            </div>
+          </div>
+
+          <!-- 區塊 2：7 種處理進度情境對照 -->
+          <div class="help-sec-title"><i data-ico="clipboard" data-ico-cls="wr-ico-blue"></i>處理進度怎麼選？（標 <span class="req-star">*</span> 為必填）</div>
+          <div class="table-responsive border rounded-3 mb-3">
+            <table class="table table-sm table-bordered help-table">
+              <thead>
+                <tr>
+                  <th style="width:128px;">處理進度</th>
+                  <th>適用情境與填寫提醒</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="fw-semibold">認領／待辦中</td>
+                  <td>剛看到派案、正查證資料中；可先簡單備註或留空送出，讓幕僚掌握本單位已接手。</td>
+                </tr>
+                <tr>
+                  <td class="fw-semibold">陳核中</td>
+                  <td>回應稿或處理情形正在陳核；若預計對外說明，請保持勾選「擬對外說明／發澄清稿」。</td>
+                </tr>
+                <tr>
+                  <td class="fw-semibold">已奉核</td>
+                  <td>長官已批定。需選擇「<strong>核定對外說明／澄清</strong>」或「<strong>核定免對外說明（內部存查）</strong>」，並填寫澄清要點或免對外理由<span class="req-star">*</span>。</td>
+                </tr>
+                <tr>
+                  <td class="fw-semibold">建議免辦</td>
+                  <td>純市場感嘆或無具體指摘事項，需填寫「建議免辦理由」<span class="req-star">*</span>供幕僚覆核。</td>
+                </tr>
+                <tr>
+                  <td class="fw-semibold">建議列入觀察</td>
+                  <td>暫無須回應，建議先列入觀察持續掌握後續風向。</td>
+                </tr>
+                <tr>
+                  <td class="fw-semibold">建議改派主辦</td>
+                  <td>非本單位權責。系統會自動展開權責建議區，請選「建議改派主辦」單位<span class="req-star">*</span>並於「備註」填理由<span class="req-star">*</span>。</td>
+                </tr>
+                <tr>
+                  <td class="fw-semibold">建議併案</td>
+                  <td>與本單位其他案件屬同一事件。系統會自動展開欄位，請選要併入的案件<span class="req-star">*</span>。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="text-muted mb-3">
+            <i data-ico="sliders"></i>點選卡片內「<strong>權責與燈號建議 ▾</strong>」，另可建議調整燈號或複選增列協辦單位；若協辦欄含「待確認地所」，可按「移除待確認地所」帶入建議。
+          </div>
+
+          <!-- 區塊 3：交辦補登與 AI 讀圖 -->
+          <div class="help-sec-title"><i data-ico="camera" data-ico-cls="wr-ico-blue"></i>＋ 交辦補登（支援截圖 AI 讀圖）</div>
+          <div class="help-step-box mb-3">
+            <ul class="ps-3 mb-0 help-tip-list">
+              <li>長官直接交辦但系統尚未收錄時，點右上角「<strong>＋ 交辦補登</strong>」（主辦已自動鎖定為本單位）。</li>
+              <li>支援選擇／拍攝截圖或按 <code>Ctrl+V</code> 貼上（單案最多 <strong>3 張</strong>），圖片存於內部雲端，僅限驗證檢視。</li>
+              <li>上傳截圖後可按「<strong>AI 讀圖預填</strong>」自動帶入標題、摘要與燈號（不會覆蓋已填寫的文字）。</li>
+              <li>送出後會標記為「單位補登／待幕僚核」，供幕僚統一納管追蹤。</li>
+            </ul>
+          </div>
+
+          <!-- 區塊 4：實用小技巧 -->
+          <div class="help-sec-title"><i data-ico="bulb" data-ico-cls="wr-ico-amber"></i>常用小技巧</div>
+          <div class="help-step-box">
+            <ul class="ps-3 mb-0 help-tip-list">
+              <li><strong>單一入口免記網址：</strong>平常可從總覽頁輸入單位通行碼，系統會自動導向單位回覆台；忘記通行碼請洽新聞聯絡人。</li>
+              <li><strong>加入手機桌面：</strong>用瀏覽器「加入主畫面」，桌面會存成「輿情回覆」捷徑，下次一點即開。</li>
+              <li><strong>字級放大：</strong>點擊 <code>A</code> 按鈕可循環切換 <code>A → A+ → A++</code>，並跨頁自動記憶。</li>
+              <li><strong>本科新聞稿曝光：</strong>發稿上架市府官網約 30 分鐘後會自動納入「本科新聞稿曝光」分頁，可隨時檢視各家媒體報導連結並一鍵複製曝光清單供內部呈報。</li>
+              <li><strong>臨時授權功能：</strong>若本單位有獲幕僚臨時開啟授權，標題列會自動出現「專案追蹤詞」或「原始貼文牆」按鈕，到期自動收回。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="modal-footer border-top-0">
+          <button type="button" class="btn btn-primary btn-sm px-3" data-bs-dismiss="modal">我知道了</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v4.22g 本科新聞稿媒體露出明細 Modal（唯讀＋一鍵複製） -->
+  <div class="modal fade" id="officePrExposureModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content" style="border-radius:16px;">
+        <div class="modal-header border-bottom-0 pb-1">
+          <h6 class="modal-title fw-bold"><i data-ico="radio" data-ico-cls="wr-ico-blue"></i>媒體露出清單</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body pt-2 small">
+          <div id="officePrExpHeader" class="mb-3"></div>
+          <div id="officePrExpList"></div>
+        </div>
+        <div class="modal-footer border-top-0">
+          <button type="button" class="btn btn-primary btn-sm" id="officePrExpCopyBtn"><i data-ico="clipboard"></i>一鍵複製曝光清單</button>
+          <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="config.js"></script>
+  <script src="icons.js"></script>
+  <script>
+    const OFFICE_KEY_STORE = 'WARROOM_OFFICE_KEY';
+    const VIEW_KEY_STORE = 'WARROOM_VIEW_KEY';
+    const STAFF_KEY_STORE = 'WARROOM_STAFF_KEY';
+    const ALL_UNITS = ['測繪科','登記科','地價科','交易科','地用科','開發科','開發總隊','松山地政','古亭地政','建成地政','士林地政','中山地政','大安地政','待確認地所'];
+    const ACTION_LABELS = {
+      'ACK_DRAFT': { label: '認領／待辦中', cls: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' },
+      'SUBMITTED_FOR_APPROVAL': { label: '陳核中', cls: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' },
+      'APPROVED_BY_BOSS': { label: '已奉核', cls: 'bg-info-subtle text-info-emphasis border border-info-subtle' },
+      'CLARIFIED': { label: '擬澄清', cls: 'bg-success-subtle text-success-emphasis border border-success-subtle' },
+      'NO_ACTION_SUGGESTION': { label: '建議免辦', cls: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle' },
+      'OBSERVING': { label: '建議列入觀察', cls: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle' },
+      'TRANSFER_SUGGESTION': { label: '建議改派主辦', cls: 'bg-danger-subtle text-danger-emphasis border border-danger-subtle' },
+      'MERGE_SUGGESTION': { label: '建議併案', cls: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle' }
+    };
+
+    let currentOffice = '';
+    let allCases = [];
+    let mergeCandidates = [];
+    let roleFilter = 'ALL';
+    let replyFilter = 'ALL';
+    let authFailCount = 0, cooldownTimer = null;
+    let officePressReleases = [];
+    let officeViewMode = 'CASES';
+    let currentOfficePrId = '';
+    const mediaModal = new bootstrap.Modal(document.getElementById('mediaLinksModal'));
+    const selfIntakeModal = new bootstrap.Modal(document.getElementById('selfIntakeModal'));
+    const officePrExpModal = new bootstrap.Modal(document.getElementById('officePrExposureModal'));
+
+    function getOfficeKey() { return localStorage.getItem(OFFICE_KEY_STORE) || ''; }
+    function escapeHtml(str) { return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function getLightClass(light) { return light === '紅燈' ? 'badge-light-red' : (light === '黃燈' ? 'badge-light-yellow' : 'badge-light-green'); }
+    function getActionMeta(actionCode) { return ACTION_LABELS[actionCode] || { label: actionCode || '已填報', cls: 'text-bg-light border text-dark' }; }
+    function showToast(msg, type = 'success') {
+      const id = 't_' + Date.now();
+      document.getElementById('toastArea').insertAdjacentHTML('afterbegin', `<div id="${id}" class="alert alert-${type} py-2 px-3 small shadow-sm mb-2">${escapeHtml(msg)}</div>`);
+      setTimeout(() => { const el = document.getElementById(id); if (el) el.remove(); }, 5000);
+    }
+
+    function setupPasswordToggle(inputId, btnId) {
+      const inp = document.getElementById(inputId), btn = document.getElementById(btnId);
+      if (!inp || !btn) return;
+      btn.addEventListener('click', () => {
+        const isPw = inp.type === 'password';
+        inp.type = isPw ? 'text' : 'password';
+        btn.innerHTML = isPw ? wrIcon('eye-off', 'wr-ico-only') : wrIcon('eye', 'wr-ico-only');
+      });
+    }
+
+    function handleAuthFailure() {
+      authFailCount++;
+      const errEl = document.getElementById('authError');
+      const btn = document.getElementById('authSubmitBtn');
+      const hint = document.getElementById('authContactHint');
+      errEl.classList.remove('d-none');
+
+      let waitSec = 0;
+      if (authFailCount <= 2) {
+        errEl.textContent = '通行碼不正確，請確認英文大小寫是否一致後重新輸入';
+      } else if (authFailCount <= 4) {
+        errEl.textContent = '已連續輸入錯誤，請留意英文大小寫（可點右側顯示按鈕檢查），或洽新聞聯絡人';
+        waitSec = 10;
+      } else {
+        errEl.textContent = '錯誤次數過多，請稍候再試，或直接洽新聞聯絡人確認通行碼';
+        hint.classList.add('contact-highlight');
+        waitSec = 60;
+      }
+
+      if (waitSec > 0) {
+        if (cooldownTimer) clearInterval(cooldownTimer);
+        let remain = waitSec;
+        btn.disabled = true;
+        btn.textContent = `請稍候 (${remain}s)`;
+        cooldownTimer = setInterval(() => {
+          remain--;
+          if (remain <= 0) {
+            clearInterval(cooldownTimer);
+            btn.disabled = false;
+            btn.textContent = '進入單位專區';
+          } else {
+            btn.textContent = `請稍候 (${remain}s)`;
+          }
+        }, 1000);
+      }
+    }
+
+    function openMediaLinksModal(caseId) {
+      const c = allCases.find(x => x.case_id === caseId);
+      if (!c) return;
+      const links = Array.isArray(c.media_links) && c.media_links.length ? c.media_links : [{ case_id: c.case_id, name: c.source_detail || c.source_type, title: c.title, url: c.url }];
+      document.getElementById('mediaLinksModalBody').innerHTML = `<div class="small text-muted mb-2">案號：${escapeHtml(c.case_id)}</div><div class="list-group list-group-flush">${links.map(m => `<div class="list-group-item px-0 py-2"><div class="d-flex justify-content-between">${m.url ? `<a href="${escapeHtml(m.url)}" target="_blank" rel="noopener" class="fw-bold text-decoration-none">${wrIcon("link")} ${escapeHtml(m.name)}</a>` : `<span class="fw-bold">${escapeHtml(m.name)}</span>`}<span class="badge text-bg-light border text-muted">${escapeHtml(m.case_id)}</span></div><div class="small text-muted mt-1">${escapeHtml(m.title)}</div></div>`).join('')}</div>`;
+      mediaModal.show();
+    }
+
+    async function fetchOfficeCases(isManualSubmit = false) {
+      const key = getOfficeKey(); if (!key) { document.getElementById('authOverlay').classList.remove('d-none'); return; }
+      document.getElementById('loadingBox').classList.remove('d-none'); document.getElementById('cardList').innerHTML = ''; document.getElementById('emptyBox').classList.add('d-none');
+      try {
+        const res = await fetch(`${window.WARROOM_CONFIG.GAS_API_URL}?action=listOfficeCases&office_key=${encodeURIComponent(key)}`);
+        const json = await res.json();
+        if (!json.ok) {
+          localStorage.removeItem(OFFICE_KEY_STORE);
+          document.getElementById('authOverlay').classList.remove('d-none');
+          if (isManualSubmit) {
+            handleAuthFailure();
+          } else {
+            document.getElementById('authError').textContent = '請重新輸入單位通行碼';
+            document.getElementById('authError').classList.remove('d-none');
+          }
+          return;
+        }
+        authFailCount = 0;
+        document.getElementById('authError').classList.add('d-none');
+        document.getElementById('authOverlay').classList.add('d-none');
+        currentOffice = json.office_name || '權責單位';
+        allCases = Array.isArray(json.data) ? json.data : [];
+        mergeCandidates = Array.isArray(json.merge_candidates) ? json.merge_candidates : [];
+        document.getElementById('officeBadge').textContent = currentOffice;
+        document.getElementById('lockedOfficeName').textContent = currentOffice;
+        renderCards();
+        fetchOfficePressReleases();
+        applyUrlPrefillIfPresent();
+        checkOfficeSentinelAccess();
+      } catch (err) { document.getElementById('loadingBox').innerHTML = `<span class="text-danger">連線失敗：${escapeHtml(err.message)}</span>`; }
+    }
+
+    function renderCards() {
+      document.getElementById('loadingBox').classList.add('d-none');
+      const lightRank = { '紅燈': 3, '黃燈': 2, '綠燈': 1 };
+      const list = allCases.filter(c => {
+        const isMain = c.main_unit === currentOffice;
+        if (roleFilter === 'MAIN' && !isMain) return false;
+        if (roleFilter === 'CO' && isMain) return false;
+        const myReview = (c.reviews_by_unit && c.reviews_by_unit[currentOffice]) || null;
+        if (replyFilter === 'PENDING' && myReview) return false;
+        if (replyFilter === 'REPLIED' && !myReview) return false;
+        return true;
+      }).sort((a, b) => {
+        const ra = lightRank[a.light] || 0, rb = lightRank[b.light] || 0;
+        if (ra !== rb) return rb - ra;
+        return String(b.collected_at || '').localeCompare(String(a.collected_at || ''));
+      });
+
+      document.getElementById('caseCountBadge').textContent = `${list.length} 筆`;
+      const tabCasesEl = document.getElementById('tabCasesCnt');
+      if (tabCasesEl) tabCasesEl.textContent = allCases.length;
+      if (!list.length) { document.getElementById('emptyBox').classList.remove('d-none'); document.getElementById('cardList').innerHTML = ''; return; }
+      document.getElementById('emptyBox').classList.add('d-none');
+      const unitOptions = [''].concat(ALL_UNITS.filter(u => u !== currentOffice));
+
+      document.getElementById('cardList').innerHTML = list.map(c => {
+        const cid = escapeHtml(c.case_id);
+        const isMain = c.main_unit === currentOffice;
+        const flags = String(c.flags || '');
+        const cnt = Number(c.media_count) || 1;
+        const heatBadge = cnt >= 3 ? `<button type="button" class="badge rounded-pill badge-heat-hot js-open-media" data-id="${cid}">${wrIcon("flame", "wr-ico-red")} 擴散升溫 (${cnt}家) ▾</button>` : (cnt === 2 ? `<button type="button" class="badge rounded-pill badge-heat-warm js-open-media" data-id="${cid}">${wrIcon("newspaper")} 2家媒體 ▾</button>` : '');
+        const obsBadge = c.review_status === '觀察中' ? `<span class="badge rounded-pill text-bg-secondary">${wrIcon("eye")} 觀察中</span>` : '';
+        const selfBadge = flags.includes('[科內交辦/待幕僚核]') ? `<span class="badge rounded-pill text-bg-info text-dark">單位補登/待幕僚核</span>` : '';
+        const myReview = (c.reviews_by_unit && c.reviews_by_unit[currentOffice]) || null;
+        const returnMatch = flags.match(/\[幕僚退回:([^\]]+)\]/);
+        const isReturned = Boolean(returnMatch);
+        const replyStatusBadge = isReturned
+          ? `<span class="badge rounded-pill text-bg-danger">${wrIcon("alert")} 幕僚退回／需修正</span>`
+          : (myReview ? `<span class="badge rounded-pill ${getActionMeta(myReview.action).cls}">${wrIcon("check", "wr-ico-green")} 本單位：${escapeHtml(getActionMeta(myReview.action).label)}</span>` : `<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">${wrIcon("clock", "wr-ico-amber")} 待本單位回覆</span>`);
+        const returnedBanner = isReturned
+          ? `<div class="alert alert-danger py-2 px-3 small mb-2"><strong>${wrIcon("alert")} 幕僚退回修正原因：</strong>${escapeHtml(returnMatch[1])}（請修正下方內容後重新送出）</div>`
+          : '';
+        const myLogBanner = myReview ? `<div class="alert alert-light border py-2 px-3 small mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2"><div><span class="badge ${getActionMeta(myReview.action).cls} me-1">${escapeHtml(getActionMeta(myReview.action).label)}</span><span>${escapeHtml(myReview.draft_text || myReview.note || '已填報完成')}</span><span class="text-muted ms-2">${escapeHtml((myReview.updated_at || '').slice(5, 16))}</span></div><button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" data-bs-toggle="collapse" data-bs-target="#form_${cid}">${wrIcon("edit")} 修改／補充回報</button></div>` : '';
+        const hasPendingOffice = (c.co_units || '').includes('待確認地所');
+        const addCoCandidates = ALL_UNITS.filter(u => u !== '待確認地所' && u !== currentOffice && u !== c.main_unit);
+
+        return `
+          <div class="office-card ${c.light === '紅燈' ? 'light-stripe-red' : (c.light === '黃燈' ? 'light-stripe-yellow' : 'light-stripe-green')}" id="card_${cid}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge rounded-pill px-2 py-1 ${getLightClass(c.light)}">${escapeHtml(c.light)}</span>
+                ${obsBadge}${selfBadge}${heatBadge}
+                <span class="badge ${isMain ? 'text-bg-primary' : 'text-bg-secondary'}">${isMain ? '主辦' : '協辦'}</span>
+                ${replyStatusBadge}
+                <span class="meta-mono">${cid}</span><span class="small text-muted">｜${escapeHtml(c.source_type)}</span>
+              </div>
+              <span class="small text-muted">收錄：${escapeHtml((c.collected_at || '').slice(5, 16))}</span>
+            </div>
+            <h5 class="card-title-lg mb-1">${escapeHtml(c.title)}</h5>
+            <div class="small text-muted mb-2">主辦：<strong>${escapeHtml(c.main_unit)}</strong>${c.co_units ? `｜協辦：${escapeHtml(c.co_units)}` : ''}｜行政區：${escapeHtml(c.district || '未指定')}${c.url ? `｜<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener">${wrIcon("link")} 原文</a>` : ''}</div>
+            <div class="ai-summary-quote mb-2 small"><strong>摘要：</strong>${escapeHtml(c.summary_30 || '')}</div>
+            <details class="mb-2"><summary class="small text-primary" style="cursor:pointer;">展開原始內文</summary><div class="mt-2 p-3 rounded bg-light small" style="white-space:pre-wrap;max-height:220px;overflow-y:auto;">${escapeHtml(c.content || '（無內文）')}</div></details>
+            ${returnedBanner}${myLogBanner}
+            <div class="collapse ${(myReview && !isReturned) ? '' : 'show'}" id="form_${cid}">
+              <div class="row g-2 border-top pt-3 mt-1">
+                <div class="col-12 col-md-4">
+                  <label class="form-label small text-muted mb-1">處理進度</label>
+                  <select class="form-select form-select-sm js-action">
+                    <option value="ACK_DRAFT">認領／待辦中</option>
+                    <option value="SUBMITTED_FOR_APPROVAL">陳核中</option>
+                    <option value="APPROVED_BY_BOSS">已奉核</option>
+                    <option value="NO_ACTION_SUGGESTION">建議免辦</option>
+                    <option value="OBSERVING">建議列入觀察</option>
+                    <option value="TRANSFER_SUGGESTION">建議改派主辦</option>
+                    <option value="MERGE_SUGGESTION">建議併案</option>
+                  </select>
+                </div>
+                <div class="col-12 col-md-8 d-flex flex-wrap align-items-end justify-content-between gap-2">
+                  <div class="form-check mb-1 d-none js-clarify-intent-wrap">
+                    <input class="form-check-input js-clarify-intent" type="checkbox" id="ci_${cid}" checked />
+                    <label class="form-check-label small fw-semibold text-dark" for="ci_${cid}">擬對外說明／發澄清稿</label>
+                  </div>
+                  <button class="btn btn-link p-0 text-decoration-none text-muted small mb-1" type="button" data-bs-toggle="collapse" data-bs-target="#adv_${cid}">
+                    ${wrIcon("sliders")} 權責與燈號建議（調燈／改派／協辦／併案） ▾
+                  </button>
+                </div>
+                <div class="col-12 d-none js-outcome-wrap">
+                  <div class="d-flex flex-wrap gap-2 align-items-center p-2 rounded border bg-light">
+                    <span class="small text-muted fw-semibold">奉核結果：</span>
+                    <span class="outcome-pill active js-outcome-pill" data-outcome="EXTERNAL">${wrIcon("megaphone")} 核定對外說明／澄清</span>
+                    <span class="outcome-pill js-outcome-pill" data-outcome="INTERNAL">${wrIcon("folder")} 核定免對外說明（內部存查）</span>
+                  </div>
+                </div>
+                <div class="col-12 collapse js-adv-collapse" id="adv_${cid}">
+                  <div class="row g-2 p-2 rounded border bg-light mb-1">
+                    <div class="col-6 col-md-4"><label class="form-label small text-muted mb-1">建議燈號</label><select class="form-select form-select-sm js-light"><option value="">維持現狀</option><option value="紅燈">紅燈</option><option value="黃燈">黃燈</option><option value="綠燈">綠燈</option></select></div>
+                    <div class="col-6 col-md-4"><label class="form-label small text-muted mb-1 js-transfer-label">建議改派主辦</label><select class="form-select form-select-sm js-transfer">${unitOptions.map(u => `<option value="${u}">${u || '不改派'}</option>`).join('')}</select></div>
+                    <div class="col-12 col-md-4"><label class="form-label small text-muted mb-1 js-merge-label">選擇併入本單位其他案件</label><select class="form-select form-select-sm js-merge-id"><option value="">-- 不併案 --</option>${mergeCandidates.filter(m => m.case_id !== c.case_id).map(m => `<option value="${escapeHtml(m.case_id)}">${m.review_status === '已結案' ? '[已結案] ' : ''}${escapeHtml(m.case_id)}｜${escapeHtml(String(m.title || '').slice(0, 22))}</option>`).join('')}</select></div>
+                    <div class="col-12">
+                      <label class="form-label small text-muted mb-1">建議增列協辦（可複選）</label>
+                      <div class="d-flex flex-wrap gap-1 js-add-co-box">${addCoCandidates.map(u => `<span class="badge rounded-pill px-2 py-1 add-co-chip" data-unit="${u}">${u}</span>`).join('')}</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-12"><label class="form-label small text-muted mb-1 js-draft-label">回覆內容／澄清要點</label><textarea class="form-control form-control-sm js-draft" rows="2" placeholder="填寫處理情形或回應要點..."></textarea></div>
+                <div class="col-12 col-md-8"><label class="form-label small text-muted mb-1 js-note-label">備註（選填）</label><input type="text" class="form-control form-control-sm js-note" /></div>
+                <div class="col-12 col-md-4 d-flex align-items-end justify-content-end gap-2">${hasPendingOffice ? `<button type="button" class="btn btn-outline-warning text-dark btn-sm js-clear-pending-office" data-id="${cid}">移除待確認地所</button>` : ''}<button type="button" class="btn btn-primary btn-sm js-submit-review" data-id="${cid}">${wrIcon("send")} 送出回報</button></div>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.querySelectorAll('.js-open-media').forEach(btn => btn.addEventListener('click', () => openMediaLinksModal(btn.dataset.id)));
+      document.querySelectorAll('.js-clear-pending-office').forEach(btn => btn.addEventListener('click', () => {
+        const card = document.getElementById('card_' + btn.dataset.id);
+        const noteInput = card.querySelector('.js-note');
+        noteInput.value = (noteInput.value ? noteInput.value + '；' : '') + '建議移除待確認地所';
+        card.querySelector('.js-action').value = 'TRANSFER_SUGGESTION';
+        showToast('已帶入「建議移除待確認地所」，請按送出回報。', 'info');
+      }));
+      document.querySelectorAll('.add-co-chip').forEach(ch => ch.addEventListener('click', () => ch.classList.toggle('active')));
+      document.querySelectorAll('.office-card').forEach(card => {
+        const actSel = card.querySelector('.js-action');
+        if (!actSel) return;
+        const syncCardFormUI = () => {
+          const act = actSel.value;
+          const ciWrap = card.querySelector('.js-clarify-intent-wrap');
+          const outWrap = card.querySelector('.js-outcome-wrap');
+          const advEl = card.querySelector('.js-adv-collapse');
+          const draftLbl = card.querySelector('.js-draft-label');
+          const draftEl = card.querySelector('.js-draft');
+          const noteLbl = card.querySelector('.js-note-label');
+          const transLbl = card.querySelector('.js-transfer-label');
+          const mergeLbl = card.querySelector('.js-merge-label');
+          const activeOutcome = card.querySelector('.js-outcome-pill.active')?.dataset.outcome || 'EXTERNAL';
+
+          [draftEl, card.querySelector('.js-note'), card.querySelector('.js-transfer'), card.querySelector('.js-merge-id')].forEach(el => { if (el) el.classList.remove('is-invalid'); });
+
+          if (ciWrap) ciWrap.classList.toggle('d-none', act !== 'SUBMITTED_FOR_APPROVAL');
+          if (outWrap) outWrap.classList.toggle('d-none', act !== 'APPROVED_BY_BOSS');
+
+          if ((act === 'TRANSFER_SUGGESTION' || act === 'MERGE_SUGGESTION') && advEl && !advEl.classList.contains('show')) {
+            new bootstrap.Collapse(advEl, { toggle: false }).show();
+          }
+
+          transLbl.innerHTML = act === 'TRANSFER_SUGGESTION' ? '建議改派主辦<span class="req-star">*</span>' : '建議改派主辦';
+          mergeLbl.innerHTML = act === 'MERGE_SUGGESTION' ? '選擇併入本單位其他案件<span class="req-star">*</span>' : '選擇併入本單位其他案件';
+          noteLbl.innerHTML = act === 'TRANSFER_SUGGESTION' ? '備註（改派理由）<span class="req-star">*</span>' : '備註（選填）';
+
+          if (act === 'APPROVED_BY_BOSS') {
+            if (activeOutcome === 'INTERNAL') {
+              draftLbl.innerHTML = '免對外說明理由<span class="req-star">*</span>';
+              draftEl.placeholder = '請簡述奉核免對外說明原因（如：已私下聯繫釐清、查無違規...）';
+            } else {
+              draftLbl.innerHTML = '回覆內容／澄清要點<span class="req-star">*</span>';
+              draftEl.placeholder = '請貼上奉核之澄清要點或回應稿...';
+            }
+          } else if (act === 'NO_ACTION_SUGGESTION') {
+            draftLbl.innerHTML = '建議免辦理由<span class="req-star">*</span>';
+            draftEl.placeholder = '請簡述建議免辦原因（如：純屬市場心得、無具體指摘...）';
+          } else {
+            draftLbl.innerHTML = '回覆內容／澄清要點';
+            draftEl.placeholder = '填寫處理情形或回應要點...';
+          }
+        };
+
+        actSel.addEventListener('change', syncCardFormUI);
+        card.querySelectorAll('.js-outcome-pill').forEach(p => p.addEventListener('click', () => {
+          card.querySelectorAll('.js-outcome-pill').forEach(x => x.classList.remove('active'));
+          p.classList.add('active');
+          syncCardFormUI();
+        }));
+        syncCardFormUI();
+      });
+      document.querySelectorAll('.js-submit-review').forEach(btn => btn.addEventListener('click', () => submitOfficeReview(btn.dataset.id, btn)));
+      document.querySelectorAll('.js-btn-view-imgs').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); openImageViewer(btn.dataset.ids); }));
+    }
+
+    
+    const imageViewerModal = new bootstrap.Modal(document.getElementById('imageViewerModal'));
+    const imageDataCache = {};
+    let selfIntakeImages = [];
+
+    function compressImageFile(file, maxEdge = 1280, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('讀取圖片失敗'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('解析圖片失敗'));
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxEdge || h > maxEdge) {
+              if (w >= h) { h = Math.round(h * maxEdge / w); w = maxEdge; }
+              else { w = Math.round(w * maxEdge / h); h = maxEdge; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve({ name: file.name || 'screenshot.jpg', data_uri: canvas.toDataURL('image/jpeg', quality) });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderSelfImagePreviews() {
+      const box = document.getElementById('siImagePreview');
+      const aiBtn = document.getElementById('siAiPrefillBtn');
+      if (!box) return;
+      box.innerHTML = selfIntakeImages.map((img, idx) => `
+        <div class="position-relative border rounded bg-white p-1" style="width:88px;height:88px;">
+          <img src="${img.data_uri}" style="width:100%;height:100%;object-fit:cover;border-radius:4px;" />
+          <button type="button" class="btn btn-danger btn-sm p-0 position-absolute top-0 end-0 js-rm-si-img" data-idx="${idx}" style="width:20px;height:20px;line-height:1;">×</button>
+        </div>`).join('');
+      if (aiBtn) aiBtn.classList.toggle('d-none', selfIntakeImages.length === 0);
+      box.querySelectorAll('.js-rm-si-img').forEach(b => b.addEventListener('click', () => {
+        selfIntakeImages.splice(Number(b.dataset.idx), 1);
+        renderSelfImagePreviews();
+      }));
+    }
+
+    async function addSelfFiles(fileList) {
+      const files = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith('image/'));
+      if (!files.length) return;
+      for (const f of files) {
+        if (selfIntakeImages.length >= 3) { showToast('單案最多上傳 3 張附圖', 'warning'); break; }
+        try {
+          const comp = await compressImageFile(f);
+          selfIntakeImages.push(comp);
+        } catch (e) { showToast('圖片壓縮失敗：' + e.message, 'warning'); }
+      }
+      renderSelfImagePreviews();
+    }
+
+    async function runSelfAiPrefill() {
+      if (!selfIntakeImages.length) return;
+      const btn = document.getElementById('siAiPrefillBtn');
+      const orig = btn.textContent;
+      btn.disabled = true; btn.textContent = '讀圖中...';
+      try {
+        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'parseAssignmentImage', office_key: getOfficeKey(), data_uri: selfIntakeImages[0].data_uri })
+        });
+        const json = await res.json();
+        if (!json.ok || !json.data) {
+          showToast(json.message || '讀圖預填暫時無法使用，請手動填寫', 'warning');
+          return;
+        }
+        const d = json.data;
+        if (!document.getElementById('siTitle').value.trim() && d.title) document.getElementById('siTitle').value = d.title;
+        if (!document.getElementById('siContent').value.trim() && d.content) document.getElementById('siContent').value = d.content;
+        if (d.light) document.getElementById('siLight').value = d.light;
+        showToast('AI 讀圖預填完成（已保留您原先輸入的欄位）', 'success');
+      } catch (e) {
+        showToast('讀圖預填暫時無法使用，請手動填寫', 'warning');
+      } finally {
+        btn.disabled = false; btn.textContent = orig;
+      }
+    }
+
+    async function openImageViewer(idsStr) {
+      const ids = String(idsStr || '').split(',').map(s => s.trim()).filter(Boolean);
+      if (!ids.length) return;
+      const body = document.getElementById('imageViewerBody');
+      body.innerHTML = '<div class="py-4 text-muted small"><div class="spinner-border spinner-border-sm me-2"></div>透過安全代理載入附圖中...</div>';
+      imageViewerModal.show();
+      const htmlParts = [];
+      for (const fid of ids) {
+        try {
+          let uri = imageDataCache[fid];
+          if (!uri) {
+            const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+              method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'getImage', key: getOfficeKey(), file_id: fid })
+            });
+            const json = await res.json();
+            if (json.ok && json.data_uri) { uri = json.data_uri; imageDataCache[fid] = uri; }
+          }
+          htmlParts.push(uri
+            ? `<div class="mb-3"><img src="${uri}" class="img-fluid rounded border shadow-sm" style="max-height:70vh;" /></div>`
+            : `<div class="alert alert-warning small">無法載入附圖（${escapeHtml(fid)}）</div>`);
+        } catch (e) {
+          htmlParts.push(`<div class="alert alert-warning small">載入附圖逾時（${escapeHtml(fid)}）</div>`);
+        }
+      }
+      body.innerHTML = htmlParts.join('');
+    }
+
+    async function submitSelfIntake(forceCreate = false) {
+      const title = document.getElementById('siTitle').value.trim();
+      if (!title) { showToast('請輸入案件標題', 'warning'); return; }
+      const alertBox = document.getElementById('selfCollisionAlert');
+      const forceBtn = document.getElementById('siForceBtn');
+      const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'createAssignmentCase', office_key: getOfficeKey(),
+          title, url: document.getElementById('siUrl').value.trim(), light: document.getElementById('siLight').value,
+          anchor_keywords: document.getElementById('siAnchor').value.trim(), related_case_id: document.getElementById('siRelatedId').value.trim(),
+          content: document.getElementById('siContent').value.trim() || title, force_create: forceCreate, images: selfIntakeImages
+        })
+      });
+      const json = await res.json();
+      if (!json.ok && json.code === 409) { alertBox.textContent = json.message; alertBox.classList.remove('d-none'); forceBtn.classList.remove('d-none'); return; }
+      if (!json.ok) { showToast(`補登失敗：${json.message}`, 'danger'); return; }
+      alertBox.classList.add('d-none'); forceBtn.classList.add('d-none');
+      ['siTitle','siUrl','siAnchor','siRelatedId','siContent'].forEach(id => document.getElementById(id).value = '');
+      selfIntakeModal.hide();
+      showToast(`已補登單位交辦 ${json.case_id}`, 'success');
+      await fetchOfficeCases(false);
+    }
+
+    async function submitOfficeReview(caseId, btnEl) {
+      const card = document.getElementById('card_' + caseId);
+      const action = card.querySelector('.js-action').value;
+      const draftEl = card.querySelector('.js-draft');
+      const noteEl = card.querySelector('.js-note');
+      const transferEl = card.querySelector('.js-transfer');
+      const mergeEl = card.querySelector('.js-merge-id');
+
+      const draftText = draftEl.value.trim();
+      let note = noteEl.value.trim();
+      const transferUnit = transferEl.value.trim();
+      const mergeId = mergeEl.value.trim();
+      const clarifyIntent = action === 'SUBMITTED_FOR_APPROVAL' ? Boolean(card.querySelector('.js-clarify-intent')?.checked) : false;
+      const approvalOutcome = action === 'APPROVED_BY_BOSS' ? (card.querySelector('.js-outcome-pill.active')?.dataset.outcome || 'EXTERNAL') : '';
+
+      [draftEl, noteEl, transferEl, mergeEl].forEach(el => el.classList.remove('is-invalid'));
+
+      if (action === 'APPROVED_BY_BOSS' && !draftText) {
+        draftEl.classList.add('is-invalid');
+        draftEl.focus();
+        showToast(approvalOutcome === 'INTERNAL' ? '請填寫「免對外說明理由」後再送出。' : '請填寫「回覆內容／澄清要點」後再送出。', 'warning');
+        return;
+      }
+      if (action === 'NO_ACTION_SUGGESTION' && !draftText) {
+        draftEl.classList.add('is-invalid');
+        draftEl.focus();
+        showToast('請填寫「建議免辦理由」後再送出。', 'warning');
+        return;
+      }
+      if (action === 'TRANSFER_SUGGESTION') {
+        if (!transferUnit) {
+          transferEl.classList.add('is-invalid');
+          transferEl.focus();
+          showToast('請選擇「建議改派主辦」單位。', 'warning');
+          return;
+        }
+        if (!note) {
+          noteEl.classList.add('is-invalid');
+          noteEl.focus();
+          showToast('請於「備註」填寫建議改派理由。', 'warning');
+          return;
+        }
+      }
+      if (action === 'MERGE_SUGGESTION' && !mergeId) {
+        mergeEl.classList.add('is-invalid');
+        mergeEl.focus();
+        showToast('請選擇要併入的本單位案件。', 'warning');
+        return;
+      }
+
+      if (action === 'MERGE_SUGGESTION' && mergeId) note = (note ? note + '；' : '') + `建議併案:${mergeId}`;
+      const orig = btnEl.textContent; btnEl.disabled = true; btnEl.textContent = '送出中...';
+      try {
+        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'submitOfficeReview', office_key: getOfficeKey(), case_id: caseId, review_action: action,
+            clarify_intent: clarifyIntent, approval_outcome: approvalOutcome,
+            suggested_light: card.querySelector('.js-light').value, suggested_transfer_unit: transferUnit,
+            suggested_add_units: Array.from(card.querySelectorAll('.add-co-chip.active')).map(el => el.dataset.unit).join(','),
+            draft_text: draftText, note
+          })
+        });
+        const json = await res.json();
+        if (!json.ok) { showToast(`送出失敗：${json.message}`, 'danger'); btnEl.disabled = false; btnEl.textContent = orig; return; }
+        showToast(`${caseId} 回報已送出（${getActionMeta(action).label}）`, 'success');
+        await fetchOfficeCases(false);
+      } catch (err) { showToast(`連線異常：${err.message}`, 'danger'); btnEl.disabled = false; btnEl.textContent = orig; }
+    }
+
+    function submitAuth() {
+      const btn = document.getElementById('authSubmitBtn');
+      if (btn.disabled) return;
+      const v = document.getElementById('officeKeyInput').value.trim();
+      if (!v) return;
+      localStorage.setItem(OFFICE_KEY_STORE, v);
+      fetchOfficeCases(true);
+    }
+
+    setupPasswordToggle('officeKeyInput', 'togglePwBtn');
+    const HELPER_CANVAS_FALLBACK = 'https://share.gemini.google/RoROt3FiDy9z';
+    let hasAppliedUrlPrefill = false;
+
+    function initHelperCanvasLinks() {
+      const url = (window.WARROOM_CONFIG && window.WARROOM_CONFIG.HELPER_CANVAS_URL) || HELPER_CANVAS_FALLBACK;
+      const el = document.getElementById('openHelperCanvasBtn');
+      if (el) el.href = url;
+    }
+
+    function openSelfIntakeModal() {
+      document.getElementById('selfCollisionAlert').classList.add('d-none');
+      document.getElementById('siForceBtn').classList.add('d-none');
+      selfIntakeImages = []; renderSelfImagePreviews();
+      selfIntakeModal.show();
+    }
+
+    function applyUrlPrefillIfPresent() {
+      if (hasAppliedUrlPrefill) return;
+      const params = new URLSearchParams(window.location.search);
+      const pTitle = (params.get('prefill_title') || '').trim();
+      const pContent = (params.get('prefill_content') || '').trim();
+      const pLight = (params.get('prefill_light') || '').trim();
+      const pUrl = (params.get('prefill_url') || '').trim();
+      if (!pTitle && !pContent) return;
+
+      hasAppliedUrlPrefill = true;
+      openSelfIntakeModal();
+      if (pTitle) document.getElementById('siTitle').value = pTitle;
+      if (pContent) document.getElementById('siContent').value = pContent;
+      if (pUrl) document.getElementById('siUrl').value = pUrl;
+      if (['紅燈', '黃燈', '綠燈'].includes(pLight)) document.getElementById('siLight').value = pLight;
+      showToast('已帶入前置研析資料，確認無誤後即可送出單位補登', 'info');
+      try {
+        const cleanUrl = window.location.pathname + window.location.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+      } catch (e) {}
+    }
+
+    document.getElementById('openSelfIntakeBtn').addEventListener('click', openSelfIntakeModal);
+    document.getElementById('siSubmitBtn').addEventListener('click', () => submitSelfIntake(false));
+    document.getElementById('siForceBtn').addEventListener('click', () => submitSelfIntake(true));
+    document.getElementById('siImageInput').addEventListener('change', (e) => { addSelfFiles(e.target.files); e.target.value = ''; });
+    document.getElementById('siAiPrefillBtn').addEventListener('click', runSelfAiPrefill);
+    document.getElementById('selfIntakeModal').addEventListener('paste', (e) => { if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length) addSelfFiles(e.clipboardData.files); });
+    document.getElementById('authSubmitBtn').addEventListener('click', submitAuth);
+    document.getElementById('officeKeyInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitAuth(); });
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem(OFFICE_KEY_STORE);
+      localStorage.removeItem(VIEW_KEY_STORE);
+      localStorage.removeItem(STAFF_KEY_STORE);
+      window.location.href = 'index.html';
+    });
+    document.getElementById('refreshBtn').addEventListener('click', () => fetchOfficeCases(false));
+    document.querySelectorAll('#replyFilterGroup button').forEach(btn => btn.addEventListener('click', () => { document.querySelectorAll('#replyFilterGroup button').forEach(b => { b.classList.remove('active','btn-primary'); b.classList.add('btn-outline-primary'); }); btn.classList.add('active','btn-primary'); btn.classList.remove('btn-outline-primary'); replyFilter = btn.dataset.reply; renderCards(); }));
+    document.querySelectorAll('#roleFilterGroup button').forEach(btn => btn.addEventListener('click', () => { document.querySelectorAll('#roleFilterGroup button').forEach(b => { b.classList.remove('active','btn-dark'); b.classList.add('btn-outline-dark'); }); btn.classList.add('active','btn-dark'); btn.classList.remove('btn-outline-dark'); roleFilter = btn.dataset.role; renderCards(); }));
+
+    // === v4.19 業務科 2/3 號臨時授權偵測 ===
+    const officeS2Modal = new bootstrap.Modal(document.getElementById('officeS2Modal'));
+    let officeS2Hub = null;
+
+    async function checkOfficeSentinelAccess() {
+      const key = localStorage.getItem(OFFICE_KEY_STORE) || '';
+      if (!key) return;
+      try {
+        const res = await fetch(`${window.WARROOM_CONFIG.GAS_API_URL}?action=getOfficeSentinelAccess&office_key=${encodeURIComponent(key)}`);
+        const json = await res.json();
+        if (!json.ok) return;
+        const b2 = document.getElementById('openOfficeS2Btn');
+        const b3 = document.getElementById('openOfficeS3Btn');
+        if (b2) b2.classList.toggle('d-none', !json.allow_s2);
+        if (b3) b3.classList.toggle('d-none', !json.allow_s3);
+        if (json.s2_expires_at) document.getElementById('officeS2ExpText').textContent = json.s2_expires_at.slice(5, 16);
+      } catch (e) {}
+    }
+
+    async function loadOfficeS2Data() {
+      const key = localStorage.getItem(OFFICE_KEY_STORE) || '';
+      const res = await fetch(`${window.WARROOM_CONFIG.GAS_API_URL}?action=getSentinelHubData&office_key=${encodeURIComponent(key)}`);
+      const json = await res.json();
+      if (!json.ok) { showToast(json.message || '無法載入', 'danger'); return; }
+      officeS2Hub = json;
+      const myUnit = json.unit;
+      const myList = (json.temp_keywords || []).filter(k => k.created_by.split(',').map(s => s.trim()).includes(myUnit));
+      const box = document.getElementById('os2ListBox');
+      box.innerHTML = myList.length
+        ? `<div class="list-group list-group-flush border rounded">${myList.map(k => `
+            <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+              <div><strong>${escapeHtml(k.keyword)}</strong> <span class="badge rounded-pill text-bg-light border text-dark ms-1">剩 ${k.remain_hours}h</span></div>
+              <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-os2-del" data-kw="${escapeHtml(k.keyword)}">移除本科</button>
+            </div>`).join('')}</div>`
+        : '<div class="text-muted py-2">本單位目前尚無生效中之專案追蹤詞。</div>';
+      box.querySelectorAll('.js-os2-del').forEach(b => b.addEventListener('click', () => saveOfficeS2('delete_one', [{ keyword: b.dataset.kw }])));
+    }
+
+    async function saveOfficeS2(mode, items) {
+      const key = localStorage.getItem(OFFICE_KEY_STORE) || '';
+      const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'saveTempKeywords', office_key: key, mode, items })
+      });
+      const json = await res.json();
+      showToast(json.ok ? '已更新本科專案追蹤詞清單' : `失敗：${json.message}`, json.ok ? 'success' : 'danger');
+      if (json.ok) await loadOfficeS2Data();
+    }
+
+    document.getElementById('openOfficeS2Btn').addEventListener('click', () => { officeS2Modal.show(); loadOfficeS2Data(); });
+    document.getElementById('os2KwInput').addEventListener('input', () => {
+      const inp = document.getElementById('os2KwInput');
+      const pv = document.getElementById('os2AndPreview');
+      const sw = document.getElementById('os2SymbolWarn');
+      const box = document.getElementById('os2WarnBox');
+      const raw = (inp.value || '').replace(/\u3000/g, ' ').trim();
+      if (/[&+＋＆]/.test(raw)) {
+        const fixed = raw.replace(/\s*[&+＋＆]+\s*/g, ' ').replace(/\s+/g, ' ').trim();
+        sw.innerHTML = `<div class="d-flex flex-wrap align-items-center justify-content-between gap-2"><span>${wrIcon('alert')} 兩詞同時查詢請改用「空格」隔開（如：<strong>${escapeHtml(fixed)}</strong>），勿使用 &amp; 或 +。</span><button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" id="os2FixSymBtn">一鍵轉為空格</button></div>`;
+        sw.classList.remove('d-none');
+        document.getElementById('os2FixSymBtn').addEventListener('click', () => { inp.value = fixed; inp.dispatchEvent(new Event('input')); inp.focus(); });
+        pv.classList.add('d-none');
+      } else {
+        sw.classList.add('d-none');
+        const tokens = raw.split(/\s+/).filter(Boolean);
+        if (tokens.length >= 2) {
+          pv.innerHTML = `${wrIcon('bulb', 'wr-ico-blue')} 系統解讀：將同時比對包含 ${tokens.map(t => `<strong>「${escapeHtml(t)}」</strong>`).join(' 且包含 ')} 的貼文`;
+          pv.classList.remove('d-none');
+        } else pv.classList.add('d-none');
+      }
+
+      const normKw = raw.replace(/臺/g, '台').replace(/\s+/g, ' ').toLowerCase();
+      if (!normKw || !officeS2Hub) { box.classList.add('d-none'); return; }
+      const warns = [];
+      const broadSet = new Set((officeS2Hub.broad_warn_keywords || []).map(w => String(w || '').replace(/臺/g, '台').trim().toLowerCase()));
+      const normTokens = normKw.split(' ').filter(Boolean);
+      if (broadSet.has(normKw) || (normTokens.length >= 2 && normTokens.every(t => broadSet.has(t)))) {
+        warns.push('提醒：此詞範圍較廣，建議搭配具體業務名詞以空格隔開。');
+      }
+      if ((officeS2Hub.target_keyword_names || []).some(w => String(w || '').replace(/臺/g, '台').trim().toLowerCase() === normKw)) {
+        warns.push('提示：此詞已於常駐監測詞巡邏中。');
+      }
+      box.textContent = warns.join(' ');
+      box.classList.toggle('d-none', warns.length === 0);
+    });
+    document.getElementById('os2AddBtn').addEventListener('click', () => {
+      const kw = document.getElementById('os2KwInput').value.replace(/\u3000/g, ' ').replace(/\s+/g, ' ').trim();
+      if (kw.length < 2) { showToast('關鍵字至少需 2 個字', 'warning'); return; }
+      if (/[&+＋＆]/.test(kw)) { showToast('兩詞同時查詢請改用「空格」隔開，勿使用 & 或 +', 'warning'); return; }
+      saveOfficeS2('append', [{ keyword: kw, ttl_hours: Number(document.getElementById('os2TtlSel').value) || 24 }]);
+      document.getElementById('os2KwInput').value = '';
+      ['os2WarnBox', 'os2AndPreview', 'os2SymbolWarn'].forEach(id => document.getElementById(id).classList.add('d-none'));
+    });
+
+    // === v4.22g 業務科檢視本單位新聞稿媒體露出追蹤 ===
+    function getOfficePrVerdictCls(v) {
+      const s = String(v || '');
+      if (s.includes('反噬') || s.includes('歪樓')) return 'text-bg-danger';
+      if (s.includes('漏列')) return 'text-bg-warning';
+      if (s.includes('照登') || s.includes('正面')) return 'text-bg-success';
+      return 'bg-info-subtle text-info-emphasis border border-info-subtle';
+    }
+
+    function switchOfficeView(mode) {
+      officeViewMode = (mode === 'PRESS') ? 'PRESS' : 'CASES';
+      document.querySelectorAll('#officeViewTabs button').forEach(b => {
+        const active = b.dataset.view === officeViewMode;
+        b.classList.toggle('active', active);
+        b.classList.toggle('btn-primary', active);
+        b.classList.toggle('btn-outline-primary', !active);
+      });
+      const isPress = (officeViewMode === 'PRESS');
+      document.getElementById('casesFilterWrap').classList.toggle('d-none', isPress);
+      document.getElementById('cardList').classList.toggle('d-none', isPress);
+      document.getElementById('emptyBox').classList.toggle('d-none', isPress || document.getElementById('cardList').innerHTML.trim() !== '');
+      document.getElementById('loadingBox').classList.toggle('d-none', true);
+      document.getElementById('officePressSection').classList.toggle('d-none', !isPress);
+      if (isPress) renderOfficePressReleases();
+      else renderCards();
+    }
+
+    async function fetchOfficePressReleases() {
+      const key = getOfficeKey();
+      if (!key) return;
+      const ld = document.getElementById('officePressLoading');
+      if (ld && officeViewMode === 'PRESS') ld.classList.remove('d-none');
+      try {
+        const res = await fetch(`${window.WARROOM_CONFIG.GAS_API_URL}?action=listPressReleases&office_key=${encodeURIComponent(key)}`);
+        const json = await res.json();
+        if (json.ok && Array.isArray(json.data)) {
+          officePressReleases = json.data;
+          const activeCnt = officePressReleases.filter(p => p.status !== '已降溫結案').length;
+          const cntEl = document.getElementById('tabPressCnt');
+          if (cntEl) {
+            cntEl.textContent = activeCnt > 0 ? activeCnt : officePressReleases.length;
+            cntEl.classList.toggle('d-none', officePressReleases.length === 0);
+          }
+          if (officeViewMode === 'PRESS') renderOfficePressReleases();
+        }
+      } catch (e) {
+      } finally {
+        if (ld) ld.classList.add('d-none');
+      }
+    }
+
+    function getOfficeSelectedExpIndices() {
+      const box = document.getElementById('officePrExpList');
+      if (!box) return [];
+      return Array.from(box.querySelectorAll('.js-office-exp-chk:checked'))
+        .map(el => Number(el.dataset.idx))
+        .filter(n => !isNaN(n));
+    }
+
+    function updateOfficePrCopyBtnState() {
+      const p = officePressReleases.find(x => x.pr_id === currentOfficePrId);
+      const items = (p && Array.isArray(p.exposure_items)) ? p.exposure_items : [];
+      const total = items.length;
+      const selCnt = getOfficeSelectedExpIndices().length;
+      const countEl = document.getElementById('officePrExpSelCount');
+      if (countEl) countEl.textContent = `已勾選 ${selCnt} / ${total} 家`;
+      const btn = document.getElementById('officePrExpCopyBtn');
+      if (!btn) return;
+      if (total === 0) {
+        btn.disabled = !(p && p.exposure_sources);
+        btn.innerHTML = `${wrIcon('clipboard')} 複製曝光清單`;
+      } else if (selCnt === 0) {
+        btn.disabled = true;
+        btn.innerHTML = `${wrIcon('clipboard')} 請至少勾選 1 家`;
+      } else if (selCnt === total) {
+        btn.disabled = false;
+        btn.innerHTML = `${wrIcon('clipboard')} 複製曝光清單（全部 ${total} 家）`;
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = `${wrIcon('clipboard')} 複製已選曝光（${selCnt} 家）`;
+      }
+    }
+
+    function openOfficePrExposureModal(prId) {
+      const p = officePressReleases.find(x => x.pr_id === prId);
+      if (!p) return;
+      currentOfficePrId = prId;
+      const items = Array.isArray(p.exposure_items) ? p.exposure_items : [];
+      const cnt = Math.max(Number(p.exposure_count) || 0, items.length);
+
+      document.getElementById('officePrExpHeader').innerHTML = `
+        <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+          <span class="badge rounded-pill text-bg-primary">${escapeHtml(p.main_unit || currentOffice)}</span>
+          <span class="badge rounded-pill ${getOfficePrVerdictCls(p.effect_verdict)}">${escapeHtml(p.effect_verdict || '尚無露出')}</span>
+          <span class="badge rounded-pill text-bg-light border text-dark">累計曝光 ${cnt} 家</span>
+          <span class="meta-mono ms-1">${escapeHtml(p.pr_id)}</span>
+        </div>
+        <div class="fw-bold" style="font-size:1rem;">${escapeHtml(p.title)}</div>
+        <div class="text-muted mt-1">發稿：${escapeHtml((p.published_at || '').slice(0, 10))}｜追蹤至 ${escapeHtml((p.track_until || '').slice(5, 10))}${p.source_url ? `｜<a href="${escapeHtml(p.source_url)}" target="_blank" rel="noopener">${wrIcon('link')} 官網原文</a>` : ''}</div>`;
+
+      const listEl = document.getElementById('officePrExpList');
+      if (!items.length) {
+        listEl.innerHTML = `<div class="text-center py-4 text-muted border rounded-3 bg-light">目前尚無收錄媒體報導；系統每 30 分鐘會自動掃描最新露出。</div>`;
+      } else {
+        listEl.innerHTML = `
+          <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+            <span class="text-muted" id="officePrExpSelCount">已勾選 ${items.length} / ${items.length} 家</span>
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="officePrExpSelAllBtn">全選</button>
+              <span class="text-muted opacity-50">|</span>
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted" id="officePrExpSelNoneBtn">取消全選</button>
+            </div>
+          </div>
+          <div class="list-group list-group-flush border rounded-3">${items.map((it, idx) => `
+          <div class="list-group-item py-2 px-3">
+            <div class="d-flex align-items-start gap-2">
+              <input type="checkbox" class="form-check-input mt-1 flex-shrink-0 js-office-exp-chk" data-idx="${idx}" checked aria-label="勾選複製" />
+              <div class="flex-grow-1 min-w-0">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                  <div class="d-flex flex-wrap align-items-center gap-1">
+                    <span class="badge rounded-pill text-bg-dark">${idx + 1}. ${escapeHtml(it.source || '媒體')}</span>
+                    <span class="badge rounded-pill ${getOfficePrVerdictCls(it.verdict)}">${escapeHtml(it.verdict || '正面露出')}</span>
+                  </div>
+                  <span class="text-muted" style="font-size:12px;">${escapeHtml((it.published_at || '').slice(5, 16))}</span>
+                </div>
+                <div class="fw-semibold">
+                  ${it.url ? `<a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" class="text-decoration-none">${escapeHtml(it.title || it.source)} ${wrIcon('link')}</a>` : escapeHtml(it.title || it.source)}
+                </div>
+                ${it.note ? `<div class="text-muted mt-1" style="font-size:12.5px;">${escapeHtml(it.note)}</div>` : ''}
+              </div>
+            </div>
+          </div>`).join('')}</div>`;
+        listEl.querySelectorAll('.js-office-exp-chk').forEach(chk => chk.addEventListener('change', updateOfficePrCopyBtnState));
+        const aBtn = document.getElementById('officePrExpSelAllBtn');
+        const nBtn = document.getElementById('officePrExpSelNoneBtn');
+        if (aBtn) aBtn.addEventListener('click', () => { listEl.querySelectorAll('.js-office-exp-chk').forEach(c => { c.checked = true; }); updateOfficePrCopyBtnState(); });
+        if (nBtn) nBtn.addEventListener('click', () => { listEl.querySelectorAll('.js-office-exp-chk').forEach(c => { c.checked = false; }); updateOfficePrCopyBtnState(); });
+      }
+      updateOfficePrCopyBtnState();
+      officePrExpModal.show();
+    }
+
+    function renderOfficePressReleases() {
+      const emptyEl = document.getElementById('officePressEmpty');
+      const listBox = document.getElementById('officePressList');
+      if (!officePressReleases.length) {
+        emptyEl.classList.remove('d-none');
+        listBox.innerHTML = '';
+        return;
+      }
+      emptyEl.classList.add('d-none');
+
+      const rank = { '⚠️ 歪樓/反噬告警': 3, '追蹤中': 2, '已降溫結案': 1 };
+      const sorted = officePressReleases.slice().sort((a, b) => (rank[b.status] || 0) - (rank[a.status] || 0));
+
+      const buildCard = (p) => {
+        const isAlert = p.status === '⚠️ 歪樓/反噬告警';
+        const isClosed = p.status === '已降溫結案';
+        const items = Array.isArray(p.exposure_items) ? p.exposure_items : [];
+        const cnt = Math.max(Number(p.exposure_count) || 0, items.length);
+        const typeBadge = p.pr_type === '澄清新聞稿'
+          ? `<span class="badge rounded-pill text-bg-warning">${wrIcon('shield', 'wr-ico-green')} 澄清稿</span>`
+          : `<span class="badge rounded-pill text-bg-light border text-dark">${wrIcon('newspaper')} 例行稿</span>`;
+        const stBadge = isAlert
+          ? `<span class="badge rounded-pill text-bg-danger">${wrIcon('alert')} 歪樓／反噬告警</span>`
+          : (isClosed ? `<span class="badge rounded-pill text-bg-secondary">${wrIcon('archive')} 已降溫結案</span>` : `<span class="badge rounded-pill text-bg-success">${wrIcon('radio')} 追蹤中</span>`);
+        const vBadge = p.effect_verdict
+          ? `<span class="badge rounded-pill ${getOfficePrVerdictCls(p.effect_verdict)}">${escapeHtml(p.effect_verdict)}</span>`
+          : '';
+        return `
+          <div class="office-card ${isAlert ? 'light-stripe-red' : (isClosed ? '' : 'light-stripe-green')}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div class="d-flex flex-wrap align-items-center gap-1">
+                ${typeBadge}${stBadge}${vBadge}
+                <button type="button" class="badge rounded-pill ${cnt > 0 ? 'text-bg-primary' : 'bg-light text-dark border'} js-office-pr-exp" style="cursor:pointer;" data-id="${escapeHtml(p.pr_id)}">${wrIcon('radio')} 曝光 ${cnt} 家 ▾</button>
+                <span class="meta-mono">${escapeHtml(p.pr_id)}</span>
+              </div>
+              <span class="small text-muted">發稿：${escapeHtml((p.published_at || '').slice(0, 10))}｜追蹤至 ${escapeHtml((p.track_until || '').slice(5, 10))}</span>
+            </div>
+            <h5 class="card-title-lg mb-1">${escapeHtml(p.title)}</h5>
+            <div class="small text-muted mb-2">
+              主辦：<strong>${escapeHtml(p.main_unit)}</strong>
+              ${p.related_case_id ? `｜關聯案號：<span class="meta-mono">${escapeHtml(p.related_case_id)}</span>` : ''}
+              ${p.source_url ? `｜<a href="${escapeHtml(p.source_url)}" target="_blank" rel="noopener">${wrIcon('link')} 官網原文</a>` : ''}
+            </div>
+            <div class="ai-summary-quote mb-2 small"><strong>核心訴求／澄清要點：</strong>${escapeHtml(p.key_points || '無')}</div>
+            ${p.exposure_sources ? `<div class="small text-muted mb-2">${wrIcon('radio')} 露出媒體：${escapeHtml(p.exposure_sources)}</div>` : ''}
+            <div class="d-flex justify-content-end">
+              <button type="button" class="btn btn-outline-primary btn-sm js-office-pr-exp" data-id="${escapeHtml(p.pr_id)}">${wrIcon('clipboard')} 檢視各家媒體報導 (${cnt})</button>
+            </div>
+          </div>`;
+      };
+
+      const activeList = sorted.filter(p => p.status !== '已降溫結案');
+      const closedList = sorted.filter(p => p.status === '已降溫結案');
+      let html = activeList.length
+        ? activeList.map(buildCard).join('')
+        : '<div class="text-center py-4 text-muted small">目前沒有追蹤中的新聞稿。</div>';
+      if (closedList.length) {
+        html += `
+          <div class="office-card mt-3" style="background:#FAF7F0;">
+            <button class="btn btn-link p-0 text-decoration-none text-dark fw-bold small w-100 text-start" type="button" data-bs-toggle="collapse" data-bs-target="#officeClosedPressCollapse">
+              ${wrIcon('archive')} 已降溫結案（共 ${closedList.length} 篇・點擊展開檢視曝光成果） ▾
+            </button>
+            <div class="collapse mt-3" id="officeClosedPressCollapse">
+              ${closedList.map(buildCard).join('')}
+            </div>
+          </div>`;
+      }
+      listBox.innerHTML = html;
+      listBox.querySelectorAll('.js-office-pr-exp').forEach(btn => btn.addEventListener('click', () => openOfficePrExposureModal(btn.dataset.id)));
+    }
+
+    document.querySelectorAll('#officeViewTabs button').forEach(btn => btn.addEventListener('click', () => switchOfficeView(btn.dataset.view)));
+    document.getElementById('officePrExpCopyBtn').addEventListener('click', async (e) => {
+      const p = officePressReleases.find(x => x.pr_id === currentOfficePrId);
+      if (!p) return;
+      const allItems = Array.isArray(p.exposure_items) ? p.exposure_items : [];
+      const selIdx = getOfficeSelectedExpIndices();
+      const chosen = allItems.length
+        ? (selIdx.length ? selIdx.map(i => allItems[i]).filter(Boolean) : [])
+        : [];
+      const totalCnt = Math.max(Number(p.exposure_count) || 0, allItems.length);
+      const isSubset = allItems.length > 0 && chosen.length > 0 && chosen.length < allItems.length;
+      const countLine = isSubset
+        ? `發稿日：${(p.published_at || '').slice(0, 10)}｜選錄曝光：${chosen.length} 家（累計 ${totalCnt} 家）`
+        : `發稿日：${(p.published_at || '').slice(0, 10)}｜累計曝光：${totalCnt} 家（${p.effect_verdict || '尚無露出'}）`;
+      const lines = [
+        `【新聞稿媒體露出彙整｜${p.main_unit || currentOffice}】`,
+        `標題：${p.title}`,
+        countLine
+      ];
+      if (p.source_url) lines.push(`官網原文：${p.source_url}`);
+      if (chosen.length) {
+        lines.push('', '📰 各家媒體報導清單：');
+        chosen.forEach((it, idx) => {
+          const dt = (it.published_at || '').slice(5, 10);
+          lines.push(`${idx + 1}. 【${it.source || '媒體'}】${it.title || ''}${dt ? '（' + dt + '）' : ''}`);
+          if (it.url) lines.push(`   ${it.url}`);
+        });
+      } else if (!allItems.length && p.exposure_sources) {
+        lines.push('', `露出媒體：${p.exposure_sources}`);
+      }
+      const btn = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        btn.innerHTML = `${wrIcon('check', 'wr-ico-green')} 已複製`;
+        setTimeout(() => { updateOfficePrCopyBtnState(); }, 1600);
+      } catch (err) {
+        showToast('瀏覽器限制自動複製，請手動選取複製', 'warning');
+      }
+    });
+
+    initHelperCanvasLinks();
+    fetchOfficeCases(false);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
