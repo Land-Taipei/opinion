@@ -393,7 +393,7 @@
         if (activeKwFilter && f.keyword !== activeKwFilter) return false;
         if (activeSortFilter && detectFeedSortTag(f) !== activeSortFilter) return false;
         if (unit && !f.requested_by.split(',').map(s => s.trim()).includes(unit)) return false;
-        if (q && !(`${f.title} ${f.content} ${f.author} ${f.keyword} ${f.note || ''}`).toLowerCase().includes(q)) return false;
+        if (q && !(`${f.title} ${f.content} ${f.author} ${f.councilor_name || ''} ${f.keyword} ${f.note || ''}`).toLowerCase().includes(q)) return false;
         return true;
       });
       if (activeOrderMode === 'HEAT') {
@@ -438,7 +438,14 @@
                 ${sortBadge}
                 ${metricBadge}
                 <span class="badge rounded-pill text-bg-light border text-dark">${wrIcon("pin")} ${escapeHtml(f.requested_by)}</span>
-                <span class="badge text-bg-light border text-muted">${escapeHtml(f.platform)}｜${escapeHtml(f.author || '匿名')}</span>
+                ${(() => {
+                  const rawAuth = String(f.author || '').trim();
+                  const cleanKey = rawAuth.toLowerCase().replace(/^@+/, '');
+                  const cName = String(f.councilor_name || (errandState.councilor_map && errandState.councilor_map[cleanKey]) || '').trim();
+                  const authLabel = rawAuth ? (cName ? `${rawAuth}（${cName}）` : rawAuth) : '匿名';
+                  const badgeCls = cName ? 'bg-info-subtle text-info-emphasis border border-info-subtle fw-semibold' : 'text-bg-light border text-muted';
+                  return `<span class="badge ${badgeCls}">${escapeHtml(f.platform)}｜${escapeHtml(authLabel)}</span>`;
+                })()}
               </div>
               <span class="text-muted">${escapeHtml((f.published_at || f.collected_at || '').slice(0, 16))}</span>
             </div>

@@ -32,6 +32,8 @@
     .media-inquiry-alert { background:#FFF5F5; border:1px solid #F0B8B5; border-left:4px solid #D9534F; border-radius:10px; padding:0.55rem 0.85rem; color:#8A1E14; }
     .media-inquiry-line { padding-top:0.2rem; word-break:break-word; }
     .badge-heat-hot { background:#FFF0E6; color:#C2410C; border:1px solid #FDBA74; font-weight:600; cursor:pointer; }
+        .badge-heat-social { background:#F2EEFA; color:#4C3575; border:1px solid #D4C6EB; font-weight:600; cursor:pointer; }
+    .badge-heat-social-hot { background:#EDE4F9; color:#5B21B6; border:1px solid #C4B5FD; font-weight:600; cursor:pointer; }
     .badge-heat-warm { background:#F1F5F9; color:#334155; border:1px solid #CBD5E1; font-weight:600; cursor:pointer; }
     .co-chip { cursor:pointer; user-select:none; font-size:13px; border:1px solid var(--border-soft); background:#FAF7F0; color:#5C5852; }
     .co-chip.active { background:#4A6B82; color:#FFFFFF; border-color:#4A6B82; }
@@ -1310,21 +1312,82 @@
       return `<div class="media-inquiry-alert mb-2 small"><div class="fw-bold mb-1">${wrIcon('alert', 'wr-ico-red')} 偵測到記者留言索授權（共 ${info.lines.length} 則）</div>${info.lines.map(l => `<div class="media-inquiry-line">${escapeHtml(l)}</div>`).join('')}</div>`;
     }
 
+    function classifySourceType(srcName, url) {
+      const s = String(srcName || '').toLowerCase();
+      const u = String(url || '').toLowerCase();
+      if (/threads|fb|facebook|社團|粉專|dcard|ptt|mobile01|instagram|ig\b|社群/.test(s) || /threads\.|facebook\.|fb\.com|dcard\.tw|ptt\.cc|mobile01\.com|instagram\.com/.test(u)) {
+        return 'social';
+      }
+      return 'news';
+    }
+    function analyzeHeatSources(c) {
+      const links = Array.isArray(c && c.media_links) && c.media_links.length
+        ? c.media_links
+        : [{ case_id: c.case_id, name: c.source_detail || c.source_type, title: c.title, url: c.url }];
+      let newsCount = 0, socialCount = 0;
+      links.forEach(m => {
+        if (classifySourceType(m.name || c.source_type, m.url) === 'social') socialCount++;
+        else newsCount++;
+      });
+      const total = Math.max(Number(c && c.media_count) || 1, links.length);
+      // 若僅有母案且無明細，依母案 source_type 推斷
+      if (links.length === 1 && total > 1) {
+        if (classifySourceType(c.source_type, c.url) === 'social') { socialCount = total; newsCount = 0; }
+        else { newsCount = total; socialCount = 0; }
+      }
+      return { total, newsCount, socialCount, links };
+    }
+    function buildHeatBadgeInfo(c) {
+      const info = analyzeHeatSources(c);
+      if (info.total < 2) return null;
+      if (info.socialCount > 0 && info.newsCount === 0) {
+        const isHot = info.total >= 3;
+        return {
+          cls: isHot ? 'badge-heat-social-hot' : 'badge-heat-social',
+          icon: isHot ? 'flame' : 'message',
+          icoCls: isHot ? 'wr-ico-amber' : 'wr-ico-blue',
+          text: isHot ? `社群升溫 (${info.total}則)` : `${info.total}則社群`,
+          modalTitle: '累計關聯社群清單'
+        };
+      }
+      if (info.newsCount > 0 && info.socialCount > 0) {
+        return {
+          cls: 'badge-heat-hot',
+          icon: 'flame',
+          icoCls: 'wr-ico-red',
+          text: `新聞 ${info.newsCount}＋社群 ${info.socialCount}`,
+          modalTitle: '累計新聞與社群清單'
+        };
+      }
+      const isHot = info.total >= 3;
+      return {
+        cls: isHot ? 'badge-heat-hot' : 'badge-heat-warm',
+        icon: isHot ? 'flame' : 'newspaper',
+        icoCls: isHot ? 'wr-ico-red' : '',
+        text: isHot ? `擴散升溫 (${info.total}家)` : `${info.total}家媒體`,
+        modalTitle: '累計報導媒體清單'
+      };
+    }
+
     function renderHeatBadge(c) {
-      const cnt = Number(c.media_count) || 1;
+      const info = buildHeatBadgeInfo(c);
+      if (!info) return '';
       const cid = escapeHtml(c.case_id);
-      if (cnt >= 3) return `<button type="button" class="badge rounded-pill badge-heat-hot js-open-media" data-id="${cid}">${wrIcon('flame', 'wr-ico-red')} 擴散升溫 (${cnt}家) ▾</button>`;
-      if (cnt === 2) return `<button type="button" class="badge rounded-pill badge-heat-warm js-open-media" data-id="${cid}">${wrIcon('newspaper')} 2家媒體 ▾</button>`;
-      return '';
+      return `<button type="button" class="badge rounded-pill ${info.cls} js-open-media" data-id="${cid}">${wrIcon(info.icon, info.icoCls)} ${info.text} ▾</button>`;
     }
     function openMediaLinksModal(caseId) {
       const c = allCases.find(x => x.case_id === caseId);
       if (!c) return;
+      const hInfo = buildHeatBadgeInfo(c);
+      const modalTitleEl = document.querySelector('#mediaLinksModal .modal-title');
+      if (modalTitleEl && hInfo) modalTitleEl.innerHTML = `${wrIcon(hInfo.icon, hInfo.icoCls)}${hInfo.modalTitle}`;
       const links = Array.isArray(c.media_links) && c.media_links.length ? c.media_links : [{ case_id: c.case_id, name: c.source_detail || c.source_type, title: c.title, url: c.url }];
       const body = document.getElementById('mediaLinksModalBody');
       body.innerHTML = `<div class="small text-muted mb-2">案號：${escapeHtml(c.case_id)}</div><div class="list-group list-group-flush">${links.map((m, idx) => {
         const isChild = idx > 0 && m.case_id && m.case_id !== c.case_id;
-        return `<div class="list-group-item px-0 py-2"><div class="d-flex justify-content-between align-items-center gap-2">${m.url ? `<a href="${escapeHtml(m.url)}" target="_blank" rel="noopener" class="fw-bold text-decoration-none">${wrIcon('link')} ${escapeHtml(m.name)}</a>` : `<span class="fw-bold">${escapeHtml(m.name)}</span>`}<div class="d-flex align-items-center gap-1 flex-shrink-0"><span class="badge text-bg-light border text-muted">${escapeHtml(m.case_id)}</span>${isChild ? `<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-btn-unmerge" style="font-size:12px;" data-sub-id="${escapeHtml(m.case_id)}">解除併案</button>` : ''}</div></div><div class="small text-muted mt-1">${escapeHtml(m.title)}</div></div>`;
+        const isSoc = classifySourceType(m.name || c.source_type, m.url) === 'social';
+        const platTag = isSoc ? `<span class="badge rounded-pill badge-heat-social me-1" style="cursor:default;">社群</span>` : `<span class="badge rounded-pill text-bg-light border text-muted me-1">新聞</span>`;
+        return `<div class="list-group-item px-0 py-2"><div class="d-flex justify-content-between align-items-center gap-2"><div class="min-w-0 text-truncate">${platTag}${m.url ? `<a href="${escapeHtml(m.url)}" target="_blank" rel="noopener" class="fw-bold text-decoration-none">${wrIcon('link')} ${escapeHtml(m.name)}</a>` : `<span class="fw-bold">${escapeHtml(m.name)}</span>`}</div><div class="d-flex align-items-center gap-1 flex-shrink-0"><span class="badge text-bg-light border text-muted">${escapeHtml(m.case_id)}</span>${isChild ? `<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-btn-unmerge" style="font-size:12px;" data-sub-id="${escapeHtml(m.case_id)}">解除併案</button>` : ''}</div></div><div class="small text-muted mt-1">${escapeHtml(m.title)}</div></div>`;
       }).join('')}</div>`;
       body.querySelectorAll('.js-btn-unmerge').forEach(btn => btn.addEventListener('click', () => executeUnmergeCase(btn.dataset.subId, btn)));
       mediaModal.show();

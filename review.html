@@ -25,6 +25,8 @@
     .media-inquiry-alert { background:#FFF5F5; border:1px solid #F0B8B5; border-left:4px solid #D9534F; border-radius:10px; padding:0.55rem 0.85rem; color:#8A1E14; }
     .media-inquiry-line { padding-top:0.2rem; word-break:break-word; }
     .badge-heat-hot { background:#FFF0E6; color:#C2410C; border:1px solid #FDBA74; font-weight:600; cursor:pointer; }
+        .badge-heat-social { background:#F2EEFA; color:#4C3575; border:1px solid #D4C6EB; font-weight:600; cursor:pointer; }
+    .badge-heat-social-hot { background:#EDE4F9; color:#5B21B6; border:1px solid #C4B5FD; font-weight:600; cursor:pointer; }
     .badge-heat-warm { background:#F1F5F9; color:#334155; border:1px solid #CBD5E1; font-weight:600; cursor:pointer; }
     .auth-overlay { position:fixed; inset:0; background:rgba(255,253,249,0.96); z-index:2000; display:flex; align-items:center; justify-content:center; padding:1rem; }
     .auth-box { max-width:420px; width:100%; background:#FFFFFF; border:1px solid var(--border-soft); border-radius:16px; padding:2rem; box-shadow:0 8px 24px rgba(0,0,0,0.05); }
@@ -617,11 +619,75 @@
       return `<div class="media-inquiry-alert mb-2 small"><div class="fw-bold mb-1">${wrIcon('alert', 'wr-ico-red')} 偵測到記者留言索授權（共 ${info.lines.length} 則）</div>${info.lines.map(l => `<div class="media-inquiry-line">${escapeHtml(l)}</div>`).join('')}</div>`;
     }
 
+    function classifySourceType(srcName, url) {
+      const s = String(srcName || '').toLowerCase();
+      const u = String(url || '').toLowerCase();
+      if (/threads|fb|facebook|社團|粉專|dcard|ptt|mobile01|instagram|ig\b|社群/.test(s) || /threads\.|facebook\.|fb\.com|dcard\.tw|ptt\.cc|mobile01\.com|instagram\.com/.test(u)) {
+        return 'social';
+      }
+      return 'news';
+    }
+    function analyzeHeatSources(c) {
+      const links = Array.isArray(c && c.media_links) && c.media_links.length
+        ? c.media_links
+        : [{ case_id: c.case_id, name: c.source_detail || c.source_type, title: c.title, url: c.url }];
+      let newsCount = 0, socialCount = 0;
+      links.forEach(m => {
+        if (classifySourceType(m.name || c.source_type, m.url) === 'social') socialCount++;
+        else newsCount++;
+      });
+      const total = Math.max(Number(c && c.media_count) || 1, links.length);
+      // 若僅有母案且無明細，依母案 source_type 推斷
+      if (links.length === 1 && total > 1) {
+        if (classifySourceType(c.source_type, c.url) === 'social') { socialCount = total; newsCount = 0; }
+        else { newsCount = total; socialCount = 0; }
+      }
+      return { total, newsCount, socialCount, links };
+    }
+    function buildHeatBadgeInfo(c) {
+      const info = analyzeHeatSources(c);
+      if (info.total < 2) return null;
+      if (info.socialCount > 0 && info.newsCount === 0) {
+        const isHot = info.total >= 3;
+        return {
+          cls: isHot ? 'badge-heat-social-hot' : 'badge-heat-social',
+          icon: isHot ? 'flame' : 'message',
+          icoCls: isHot ? 'wr-ico-amber' : 'wr-ico-blue',
+          text: isHot ? `社群升溫 (${info.total}則)` : `${info.total}則社群`,
+          modalTitle: '累計關聯社群清單'
+        };
+      }
+      if (info.newsCount > 0 && info.socialCount > 0) {
+        return {
+          cls: 'badge-heat-hot',
+          icon: 'flame',
+          icoCls: 'wr-ico-red',
+          text: `新聞 ${info.newsCount}＋社群 ${info.socialCount}`,
+          modalTitle: '累計新聞與社群清單'
+        };
+      }
+      const isHot = info.total >= 3;
+      return {
+        cls: isHot ? 'badge-heat-hot' : 'badge-heat-warm',
+        icon: isHot ? 'flame' : 'newspaper',
+        icoCls: isHot ? 'wr-ico-red' : '',
+        text: isHot ? `擴散升溫 (${info.total}家)` : `${info.total}家媒體`,
+        modalTitle: '累計報導媒體清單'
+      };
+    }
+
     function openMediaLinksModal(caseId) {
       const c = allCases.find(x => x.case_id === caseId);
       if (!c) return;
+      const hInfo = buildHeatBadgeInfo(c);
+      const modalTitleEl = document.querySelector('#mediaLinksModal .modal-title');
+      if (modalTitleEl && hInfo) modalTitleEl.innerHTML = `${wrIcon(hInfo.icon, hInfo.icoCls)}${hInfo.modalTitle}`;
       const links = Array.isArray(c.media_links) && c.media_links.length ? c.media_links : [{ case_id: c.case_id, name: c.source_detail || c.source_type, title: c.title, url: c.url }];
-      document.getElementById('mediaLinksModalBody').innerHTML = `<div class="small text-muted mb-2">案號：${escapeHtml(c.case_id)}</div><div class="list-group list-group-flush">${links.map(m => `<div class="list-group-item px-0 py-2"><div class="d-flex justify-content-between">${m.url ? `<a href="${escapeHtml(m.url)}" target="_blank" rel="noopener" class="fw-bold text-decoration-none">${wrIcon("link")} ${escapeHtml(m.name)}</a>` : `<span class="fw-bold">${escapeHtml(m.name)}</span>`}<span class="badge text-bg-light border text-muted">${escapeHtml(m.case_id)}</span></div><div class="small text-muted mt-1">${escapeHtml(m.title)}</div></div>`).join('')}</div>`;
+      document.getElementById('mediaLinksModalBody').innerHTML = `<div class="small text-muted mb-2">案號：${escapeHtml(c.case_id)}</div><div class="list-group list-group-flush">${links.map(m => {
+        const isSoc = classifySourceType(m.name || c.source_type, m.url) === 'social';
+        const platTag = isSoc ? `<span class="badge rounded-pill badge-heat-social me-1" style="cursor:default;">社群</span>` : `<span class="badge rounded-pill text-bg-light border text-muted me-1">新聞</span>`;
+        return `<div class="list-group-item px-0 py-2"><div class="d-flex justify-content-between align-items-center gap-2"><div class="min-w-0 text-truncate">${platTag}${m.url ? `<a href="${escapeHtml(m.url)}" target="_blank" rel="noopener" class="fw-bold text-decoration-none">${wrIcon("link")} ${escapeHtml(m.name)}</a>` : `<span class="fw-bold">${escapeHtml(m.name)}</span>`}</div><span class="badge text-bg-light border text-muted">${escapeHtml(m.case_id)}</span></div><div class="small text-muted mt-1">${escapeHtml(m.title)}</div></div>`;
+      }).join('')}</div>`;
       mediaModal.show();
     }
 
@@ -686,7 +752,8 @@
         const isMain = c.main_unit === currentOffice;
         const flags = String(c.flags || '');
         const cnt = Number(c.media_count) || 1;
-        const heatBadge = cnt >= 3 ? `<button type="button" class="badge rounded-pill badge-heat-hot js-open-media" data-id="${cid}">${wrIcon("flame", "wr-ico-red")} 擴散升溫 (${cnt}家) ▾</button>` : (cnt === 2 ? `<button type="button" class="badge rounded-pill badge-heat-warm js-open-media" data-id="${cid}">${wrIcon("newspaper")} 2家媒體 ▾</button>` : '');
+        const hInfo = buildHeatBadgeInfo(c);
+        const heatBadge = hInfo ? `<button type="button" class="badge rounded-pill ${hInfo.cls} js-open-media" data-id="${cid}">${wrIcon(hInfo.icon, hInfo.icoCls)} ${hInfo.text} ▾</button>` : '';
         const mediaInfo = parseMediaInquiryComments(c);
         const mediaBadge = mediaInfo.isMedia ? `<span class="badge rounded-pill badge-media-urgent">${wrIcon('alert')} 媒體索授權</span>` : '';
         const mediaCommentAlertHtml = buildMediaCommentAlertHtml(c);
