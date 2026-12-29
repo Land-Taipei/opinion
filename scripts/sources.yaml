@@ -2,38 +2,43 @@ polling_defaults:
   timeout_sec: 12
   user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
   max_age_days: 3
-  batch_size: 5
+  batch_size: 2
 
-# Google News 動態查詢分包（避免單一查詢過長）
+# ==========================================
+# Google News 動態查詢分包（雙軌制：風險預警 + 常態業務）
+# ==========================================
 gnews_topic_queries:
+  # --- 第一軌：高風險負面關鍵字包 ---
+  - name: "GNews_高風險_開發陳抗"
+    query: "(台北 OR 北市) (社子島 OR 北士科 OR 區段徵收 OR 市地重劃) (抗議 OR 陳情 OR 自救會 OR 黑箱 OR 強拆 OR 延宕 OR 爭議)"
+
+  - name: "GNews_高風險_詐騙與登記"
+    query: "(台北 OR 北市) (地政 OR 過戶 OR 權狀 OR 抵押權 OR 地政士) (地面師 OR 詐騙 OR 偽造 OR 盜賣 OR 冒名 OR 糾紛)"
+
+  - name: "GNews_高風險_交易裁罰"
+    query: "(台北 OR 北市) (實價登錄 OR 預售屋 OR 房仲 OR 包租代管) (裁罰 OR 開罰 OR 違規 OR 灌水 OR 作假 OR 紅單 OR 檢舉) -賞屋 -開箱"
+
+  - name: "GNews_高風險_府會廉政"
+    query: "(台北市地政局 OR 北市地政局 OR 地政事務所) (質詢 OR 痛批 OR 糾正 OR 圖利 OR 弊案 OR 洩密 OR 當機 OR 烏龍)"
+
+  # --- 第二軌：常態業務追蹤包 ---
   - name: "GNews_開發重劃"
-    query: "(台北 OR 北市) (社子島 OR 北士科 OR 區段徵收 OR 市地重劃 OR 地政局)"
+    query: "(台北 OR 北市) (社子島 OR 北士科 OR 區段徵收 OR 市地重劃 OR 地政局) -賞屋"
+
   - name: "GNews_登記防詐"
     query: "(台北 OR 北市) (地籍異動即時通 OR 地面師 OR 地政事務所 OR 過戶 OR 偽造權狀)"
+
   - name: "GNews_實價交易"
-    query: "(台北 OR 北市) (實價登錄 OR 預售屋紅單 OR 房仲違規 OR 包租代管 OR 租賃糾紛)"
+    query: "(台北 OR 北市) (實價登錄 OR 預售屋紅單 OR 房仲違規 OR 包租代管 OR 租賃糾紛) -賞屋 -開箱"
+
   - name: "GNews_議會質詢"
     query: "台北市議會 (地政局 OR 社子島 OR 北士科 OR 實價登錄 OR 土地徵收)"
 
+# ==========================================
+# 媒體與社群來源清單（已排除失效 RSS 與過期 Sitemap，保留中央部會）
+# ==========================================
 sources:
-  # --- 核心直連媒體（RSS） ---
-  - id: "udn_news"
-    name: "聯合新聞網"
-    type: "rss"
-    monitor_zero_yield: true
-    urls:
-      - "https://udn.com/rssfeed/news/2/6638"
-      - "https://udn.com/rssfeed/news/2/6641"
-    fallback_domain: "udn.com"
-
-  - id: "ltn_news"
-    name: "自由時報"
-    type: "rss"
-    monitor_zero_yield: true
-    urls:
-      - "https://news.ltn.com.tw/rss/society.xml"
-    fallback_domain: "ltn.com.tw"
-
+  # --- 1. 核心即時直連 RSS（高更新頻率） ---
   - id: "cna_news"
     name: "中央社"
     type: "rss"
@@ -41,16 +46,41 @@ sources:
     urls:
       - "https://feeds.feedburner.com/rsscna/finance"
       - "https://feeds.feedburner.com/rsscna/local"
+      - "https://feeds.feedburner.com/rsscna/politics"
     fallback_domain: "cna.com.tw"
 
-  # --- 高流量媒體（News Sitemap / Google News site: 穩定收網） ---
-  - id: "ettoday_news"
-    name: "ETtoday新聞雲"
-    type: "sitemap_news"
+  - id: "ltn_news"
+    name: "自由時報"
+    type: "rss"
     monitor_zero_yield: true
     urls:
-      - "https://www.ettoday.net/news-sitemap.xml"
-    fallback_domain: "ettoday.net"
+      - "https://news.ltn.com.tw/rss/society.xml"
+      - "https://news.ltn.com.tw/rss/politics.xml"
+      - "https://news.ltn.com.tw/rss/business.xml"
+      - "https://estate.ltn.com.tw/rss/all.xml"
+    fallback_domain: "ltn.com.tw"
+
+  # --- 2. 主流綜合與財經網媒（統一走 Google News site: 穩定收網） ---
+  - id: "udn_news"
+    name: "聯合新聞網"
+    type: "gnews_site"
+    monitor_zero_yield: true
+    site_domain: "udn.com"
+    extra_query: "(台北 OR 北市 OR 地政 OR 社子島 OR 北士科 OR 實價登錄)"
+
+  - id: "udn_money"
+    name: "經濟日報"
+    type: "gnews_site"
+    monitor_zero_yield: true
+    site_domain: "money.udn.com"
+    extra_query: "(台北 OR 北市 OR 地政 OR 社子島 OR 北士科 OR 區段徵收 OR 實價登錄)"
+
+  - id: "ettoday_news"
+    name: "ETtoday新聞雲"
+    type: "gnews_site"
+    monitor_zero_yield: true
+    site_domain: "ettoday.net"
+    extra_query: "(台北 OR 北市 OR 地政 OR 實價登錄 OR 房市)"
 
   - id: "tvbs_news"
     name: "TVBS新聞網"
@@ -61,19 +91,18 @@ sources:
 
   - id: "setn_news"
     name: "三立新聞網"
-    type: "sitemap_news"
+    type: "gnews_site"
     monitor_zero_yield: false
-    urls:
-      - "https://www.setn.com/sitemap.xml"
-    fallback_domain: "setn.com"
+    site_domain: "setn.com"
+    extra_query: "(台北 OR 北市 OR 地政 OR 房市)"
 
-  # --- 房產垂直專業媒體與中央部會（先走 Google News site: 零維護保底） ---
+  # --- 3. 房產垂直專業媒體與中央部會 ---
   - id: "housefun_news"
     name: "好房網News"
     type: "gnews_site"
     monitor_zero_yield: false
     site_domain: "news.housefun.com.tw"
-    extra_query: "(台北 OR 北市 OR 地政 OR 實價登錄 OR 預售屋)"
+    extra_query: "(台北 OR 北市 OR 地政 OR 實價登錄 OR 預售屋) -賞屋 -開箱"
 
   - id: "news_591"
     name: "591新聞"
@@ -89,6 +118,13 @@ sources:
     site_domain: "mygonews.com"
     extra_query: "(台北 OR 北市 OR 地政)"
 
+  - id: "myhousing"
+    name: "住展雜誌"
+    type: "gnews_site"
+    monitor_zero_yield: false
+    site_domain: "myhousing.com.tw"
+    extra_query: "(台北 OR 北市 OR 地政 OR 實價登錄 OR 預售屋) -賞屋 -開箱"
+
   - id: "moi_land"
     name: "內政部地政司/國土署"
     type: "gnews_site"
@@ -96,7 +132,7 @@ sources:
     site_domain: "moi.gov.tw"
     extra_query: "(地政 OR 實價登錄 OR 預售屋 OR 區段徵收 OR 租賃)"
 
-  # --- PTT 房板前置雷達 ---
+  # --- 4. 社群前置雷達 ---
   - id: "ptt_home_sale"
     name: "PTT房板"
     type: "ptt_home_sale"
