@@ -220,7 +220,7 @@
     <div class="container-fluid px-3 px-md-4 flex-nowrap gap-2">
       <div class="d-flex align-items-center gap-1 gap-md-2 min-w-0">
         <span class="fw-bold fs-6 fs-md-5 text-truncate" style="color:var(--accent-soft);">
-          <i data-ico="dashboard" data-ico-cls="wr-ico-blue"></i><span class="d-none d-md-inline">北市地政智慧輿情戰情室</span><span class="d-md-none">北市地政戰情室</span>
+          <i data-ico="dashboard" data-ico-cls="wr-ico-blue"></i><span id="navBrandText"><span class="d-none d-md-inline">北市地政智慧輿情戰情室</span><span class="d-md-none">北市地政戰情室</span></span>
         </span>
         <span id="roleModeBadge" class="badge rounded-pill text-bg-light border text-dark flex-shrink-0" style="font-size:0.75rem;">總覽</span>
         <span id="lastSyncBadge" class="badge text-bg-light border text-muted fw-normal d-none d-lg-inline flex-shrink-0">尚未同步</span>
@@ -238,7 +238,7 @@
     <!-- v4.23 長官雙分頁切換（重點輿情看板 vs 趨勢雷達） -->
     <div id="execTabWrap" class="d-none mb-3">
       <div class="exec-mode-tabs" id="execModeTabs">
-        <button type="button" class="btn btn-sm active" data-tab="MAIN"><i data-ico="dashboard" data-ico-cls="wr-ico-blue"></i>重點輿情看板</button>
+        <button type="button" class="btn btn-sm active" data-tab="MAIN"><i data-ico="dashboard" data-ico-cls="wr-ico-blue"></i>重點看板</button>
         <button type="button" class="btn btn-sm" data-tab="RADAR"><i data-ico="radio" data-ico-cls="wr-ico-blue"></i>趨勢雷達 <span id="radarTabNewBadge" class="radar-new-pill ms-1 d-none">NEW</span></button>
       </div>
     </div>
@@ -438,6 +438,7 @@
         <div class="modal-header border-bottom-0 pb-1">
           <div class="d-flex align-items-center gap-2 flex-wrap">
             <span id="modalLightBadge" class="badge"></span>
+            <span id="modalSourceCatBadge" class="badge rounded-pill d-none"></span>
             <span id="modalStatusBadge" class="badge rounded-pill text-bg-light border text-dark"></span>
             <span id="modalHeatBadge" class="badge d-none"></span>
             <span id="modalCaseId" class="meta-mono"></span>
@@ -602,9 +603,20 @@
       const execTabWrap = document.getElementById('execTabWrap');
       if (execTabWrap) execTabWrap.classList.toggle('d-none', !['exec', 'approver', 'staff'].includes(roleMode));
 
+      const navBrand = document.getElementById('navBrandText');
+      if (navBrand) {
+        if (roleMode === 'exec') {
+          navBrand.textContent = '臺北地政輿情室';
+          document.title = '臺北地政輿情室';
+        } else {
+          navBrand.innerHTML = '<span class="d-none d-md-inline">北市地政智慧輿情戰情室</span><span class="d-md-none">北市地政戰情室</span>';
+          document.title = '臺北市政府地政局｜智慧輿情戰情室';
+        }
+      }
+
       if (roleMode === 'exec') {
         b.className = 'badge rounded-pill text-bg-dark';
-        b.innerHTML = wrIcon('user-tie') + '長官重點看板';
+        b.innerHTML = wrIcon('user-tie') + '重點看板';
         n.textContent = '本看板僅呈現重點輿情：① 待發言人裁示　② 重要已澄清案（紅燈／升溫／交辦）　③ 幕僚呈閱案件';
         staffBtn.classList.add('d-none');
       } else if (roleMode === 'approver') {
@@ -811,6 +823,13 @@
       };
     }
 
+    function renderSourceCategoryBadge(c) {
+      const isSoc = classifySourceType((c && (c.source_detail || c.source_type)) || '', (c && c.url) || '') === 'social';
+      return isSoc
+        ? `<span class="badge rounded-pill badge-heat-social" style="cursor:default;">${wrIcon('message', 'wr-ico-blue')}社群</span>`
+        : `<span class="badge rounded-pill text-bg-primary">${wrIcon('newspaper')}新聞</span>`;
+    }
+
     function renderHeatBadge(c) {
       const info = buildHeatBadgeInfo(c);
       if (!info) return '';
@@ -907,7 +926,7 @@
         const showSummary = Boolean(sNorm && sNorm !== tNorm && !tNorm.startsWith(sNorm));
         return `<tr class="${rowCls}" data-idx="${idx}">
           <td><span class="badge rounded-pill px-2 py-1 ${getLightBadgeClass(c.light)}">${escapeHtml(c.light)}</span></td>
-          <td><div class="small fw-semibold">${escapeHtml(c.source_type)}</div><div class="text-muted" style="font-size:12px;">${escapeHtml(c.source_detail || '')}</div></td>
+          <td><div class="mb-1">${renderSourceCategoryBadge(c)}</div><div class="small fw-semibold">${escapeHtml(c.source_type)}</div><div class="text-muted" style="font-size:12px;">${escapeHtml(c.source_detail || '')}</div></td>
           <td><div class="card-title-lg">${escapeHtml(c.title)}</div>${tagsHtml ? `<div class="d-flex flex-wrap gap-1 mt-1">${tagsHtml}</div>` : ''}${showSummary ? `<div class="small text-muted mt-1">${escapeHtml(sNorm)}</div>` : ''}</td>
           <td><div class="small fw-semibold">${escapeHtml(formatUnitLabel(c.main_unit))}</div>${c.co_units ? `<div class="text-muted" style="font-size:12px;">協：${escapeHtml(c.co_units)}</div>` : ''}</td>
           <td class="small">${escapeHtml(c.district || '未指定')}</td>
@@ -937,6 +956,7 @@
           <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
             <div class="d-flex align-items-center gap-1 flex-wrap">
               <span class="badge rounded-pill px-2 py-1 ${getLightBadgeClass(c.light)}">${escapeHtml(c.light)}</span>
+              ${renderSourceCategoryBadge(c)}
               <span class="small fw-bold text-dark">${escapeHtml(formatUnitLabel(c.main_unit))}</span>
             </div>
             <span class="meta-mono" style="white-space:nowrap;">${escapeHtml((c.collected_at || '').slice(5, 16))}</span>
@@ -1079,20 +1099,33 @@
       badge.className = `badge rounded-pill px-2 py-1 ${getLightBadgeClass(c.light)}`;
       badge.textContent = c.light;
 
+      const srcCatBadge = document.getElementById('modalSourceCatBadge');
+      if (srcCatBadge) {
+        const isSocModal = classifySourceType(c.source_detail || c.source_type, c.url) === 'social';
+        srcCatBadge.className = isSocModal ? 'badge rounded-pill badge-heat-social' : 'badge rounded-pill text-bg-primary';
+        srcCatBadge.style.cursor = 'default';
+        srcCatBadge.innerHTML = isSocModal ? `${wrIcon('message', 'wr-ico-blue')}社群` : `${wrIcon('newspaper')}新聞`;
+      }
       const stBadge = document.getElementById('modalStatusBadge');
       if (stBadge) stBadge.textContent = formatDisplayStatus(c.review_status);
 
       const heatBadge = document.getElementById('modalHeatBadge'), cnt = Number(c.media_count) || 1;
-      if (cnt >= 3) { heatBadge.className = 'badge rounded-pill badge-heat-hot'; heatBadge.innerHTML = `${wrIcon("flame", "wr-ico-red")} 擴散升溫（${cnt} 家媒體）`; }
-      else if (cnt === 2) { heatBadge.className = 'badge rounded-pill badge-heat-warm'; heatBadge.innerHTML = `${wrIcon('newspaper')} 2 家媒體報導`; }
-      else heatBadge.className = 'badge d-none';
+      const hInfoModal = buildHeatBadgeInfo(c);
+      if (hInfoModal) {
+        heatBadge.className = `badge rounded-pill ${hInfoModal.cls}`;
+        heatBadge.innerHTML = `${wrIcon(hInfoModal.icon, hInfoModal.icoCls)} ${hInfoModal.text} ▾`;
+        heatBadge.onclick = () => openMediaLinksModal(c.case_id);
+      } else {
+        heatBadge.className = 'badge d-none';
+        heatBadge.onclick = null;
+      }
 
       document.getElementById('modalCaseId').textContent = c.case_id || '';
       document.getElementById('modalTitle').textContent = c.title || '';
       document.getElementById('modalMeta').textContent = `來源：${c.source_type}（${c.source_detail || '無'}）｜主辦：${formatUnitLabel(c.main_unit)}` + (c.co_units ? `｜協辦：${c.co_units}` : '') + `｜行政區：${c.district || '未指定'}`;
 
       const srcBox = document.getElementById('modalMediaSources');
-      if (cnt >= 2 && c.media_sources) { srcBox.innerHTML = `${wrIcon("radio")} 累計跟進媒體：${escapeHtml(c.media_sources)}`; srcBox.classList.remove('d-none'); }
+      if (cnt >= 2 && c.media_sources) { srcBox.innerHTML = `${wrIcon("radio")} 累計來源：${escapeHtml(c.media_sources)}`; srcBox.classList.remove('d-none'); }
       else srcBox.classList.add('d-none');
 
       // 方案 A：單行最新進度＋原地展開垂直時間軸
@@ -1446,8 +1479,8 @@
         const isNew = radarLastVisitMs > 0 && !isNaN(colMs) && colMs > radarLastVisitMs;
         const doneType = doneMap[getRadarItemKey(f)] || '';
         const srcBadge = isSoc
-          ? `<span class="badge rounded-pill badge-heat-social" style="cursor:default;">${wrIcon('message', 'wr-ico-blue')} Threads｜${escapeHtml(f.author || '網友')}</span>`
-          : `<span class="badge rounded-pill text-bg-primary">${wrIcon('newspaper')} ${escapeHtml(f.platform || '主流媒體')}</span>`;
+          ? `<span class="badge rounded-pill badge-heat-social" style="cursor:default;">${wrIcon('message', 'wr-ico-blue')} 社群｜Threads｜${escapeHtml(f.author || '網友')}</span>`
+          : `<span class="badge rounded-pill text-bg-primary">${wrIcon('newspaper')} 新聞｜${escapeHtml(f.platform || '主流媒體')}</span>`;
         const metricNote = (isSoc && f.note && /讚|留|轉/.test(f.note)) ? `<span class="badge rounded-pill text-bg-warning">${wrIcon('flame', 'wr-ico-amber')} ${escapeHtml(f.note.replace(/[\[\]]/g, ''))}</span>` : '';
         const showBody = f.content && f.content.trim() !== f.title.trim();
         return `
