@@ -163,7 +163,18 @@
           <div class="col-8 col-md-2"><label class="form-label text-muted mb-1">備註（選填）</label><input type="text" id="eNoteInput" class="form-control form-control-sm" placeholder="議題風向觀察" /></div>
           <div class="col-4 col-md-2"><button type="button" class="btn btn-primary btn-sm w-100 text-nowrap" id="eAddBtn">＋ 新增</button></div>
         </div>
-        <div class="kw-rule-hint mb-1">輸入規則：兩詞同時符合請用「空格」隔開（如 <code>預售屋 交屋</code>）；預設抓「最新（48h）」，亦可選「熱門 TOP（近 7 天・門檻：讚≥10／留≥5／轉≥3）」或「雙軌」，點選上方詞卡排序標籤可即時切換。</div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+          <div class="kw-rule-hint">輸入規則：兩詞同時符合請用「空格」隔開（如 <code>預售屋 交屋</code>）；點選上方詞卡排序標籤可即時切換。</div>
+          <button class="btn btn-link p-0 text-decoration-none text-primary small fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#eAdvRuleCollapse"><i data-ico="sliders"></i>進階條件（排除詞／讚數／篇數／語意規則） ▾</button>
+        </div>
+        <div class="collapse mt-2" id="eAdvRuleCollapse">
+          <div class="row g-2 p-2 rounded border bg-light small">
+            <div class="col-12 col-md-4"><label class="form-label text-muted mb-1">排除詞（空格分隔，選填）</label><input type="text" id="eExcludeInput" class="form-control form-control-sm" placeholder="例如：團購 裝潢 美食" /></div>
+            <div class="col-6 col-md-2"><label class="form-label text-muted mb-1">最低讚數</label><input type="number" id="eMinLikesInput" class="form-control form-control-sm" min="0" max="9999" placeholder="預設 10" /></div>
+            <div class="col-6 col-md-2"><label class="form-label text-muted mb-1">抓取上限</label><input type="number" id="eMaxPostsInput" class="form-control form-control-sm" min="1" max="30" placeholder="預設 15" /></div>
+            <div class="col-12 col-md-4"><label class="form-label text-muted mb-1">語意篩選指令（選填）</label><input type="text" id="eExtraRuleInput" class="form-control form-control-sm" placeholder="例如：只收抱怨驗屋瑕疵或點名市府貼文" /></div>
+          </div>
+        </div>
         <div id="eAndPreview" class="kw-preview-box mt-2 d-none"></div>
         <div id="eSymbolWarn" class="kw-symbol-warn mt-2 d-none"></div>
       </div>
@@ -181,7 +192,7 @@
           </div>
         </div>
       </div>
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <div id="feedKwChips" class="d-flex flex-wrap gap-1"></div>
         <div class="feed-ctrl-wrap">
           <div class="sh-sub-pills" id="feedSortFilterGroup" title="依收錄來源篩選">
@@ -195,6 +206,7 @@
           </div>
         </div>
       </div>
+      <div id="feedMetaBar" class="small text-muted mb-2 d-flex justify-content-between align-items-center flex-wrap gap-1"></div>
       <div id="feedList"></div>
     </div>
   </main>
@@ -372,10 +384,17 @@
       box.innerHTML = list.map(k => {
         const sm = normSortMode(k.sort_mode);
         const meta = SORT_META[sm] || SORT_META.RECENT;
+        const advParts = [];
+        if (k.exclude_kw) advParts.push(`排除:${k.exclude_kw}`);
+        if (k.min_likes !== '' && k.min_likes !== undefined) advParts.push(`讚≥${k.min_likes}`);
+        if (k.max_posts !== '' && k.max_posts !== undefined) advParts.push(`上限${k.max_posts}`);
+        if (k.extra_rule) advParts.push(`規則:${k.extra_rule.slice(0, 14)}${k.extra_rule.length > 14 ? '…' : ''}`);
+        const advHtml = advParts.length ? `<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size:0.75em;" title="${escapeHtml(advParts.join('｜'))}">${escapeHtml(advParts.join(' · '))}</span>` : '';
         return `
-        <span class="badge rounded-pill text-bg-light border text-dark py-2 px-3 d-inline-flex align-items-center gap-2">
+        <span class="badge rounded-pill text-bg-light border text-dark py-2 px-3 d-inline-flex align-items-center flex-wrap gap-2">
           <strong>${escapeHtml(k.keyword)}</strong>
           <span class="sort-pill ${meta.cls} js-ek-sort" data-kw="${escapeHtml(k.keyword)}" data-next="${meta.next}" title="點擊切換排序（最新 → 熱門TOP → 雙軌）">${wrIcon(meta.icon, meta.icoCls)}${meta.label}</span>
+          ${advHtml}
           <span class="text-muted">剩 ${k.remain_hours}h｜${escapeHtml(k.created_by)}</span>
           <span class="text-danger js-ek-del" data-kw="${escapeHtml(k.keyword)}" style="cursor:pointer;" title="刪除">×</span>
         </span>`;
@@ -396,15 +415,20 @@
         if (q && !(`${f.title} ${f.content} ${f.author} ${f.councilor_name || ''} ${f.keyword} ${f.note || ''}`).toLowerCase().includes(q)) return false;
         return true;
       });
+      const getTimeMs = (x) => {
+        const s = String(x.published_at || x.collected_at || '').trim().replace('T', ' ').replace(/-/g, '/');
+        const ms = new Date(s).getTime();
+        return isNaN(ms) ? 0 : ms;
+      };
       if (activeOrderMode === 'HEAT') {
         return filtered.slice().sort((a, b) => {
           const ma = parseFeedMetrics(a), mb = parseFeedMetrics(b);
           if (mb.score !== ma.score) return mb.score - ma.score;
           if ((mb.likes || 0) !== (ma.likes || 0)) return (mb.likes || 0) - (ma.likes || 0);
-          return String(b.published_at || b.collected_at || '').localeCompare(String(a.published_at || a.collected_at || ''));
+          return getTimeMs(b) - getTimeMs(a);
         });
       }
-      return filtered;
+      return filtered.slice().sort((a, b) => getTimeMs(b) - getTimeMs(a));
     }
 
     function renderFeed() {
@@ -415,6 +439,17 @@
       chips.querySelectorAll('.kw-chip').forEach(ch => ch.addEventListener('click', () => { activeKwFilter = ch.dataset.kw; renderFeed(); }));
 
       const list = getFilteredFeed();
+      const metaBar = document.getElementById('feedMetaBar');
+      if (metaBar) {
+        let latestCol = '';
+        list.forEach(f => {
+          const c = String(f.collected_at || '').trim();
+          if (c && (!latestCol || c > latestCol)) latestCol = c;
+        });
+        metaBar.innerHTML = list.length
+          ? `<span>顯示 <strong>${list.length}</strong> 則貼文</span><span>${wrIcon('clock', 'wr-ico-muted')} 最近更新：<strong>${escapeHtml(latestCol ? latestCol.slice(5, 16) : '無')}</strong></span>`
+          : '';
+      }
       const box = document.getElementById('feedList');
       if (!list.length) { box.innerHTML = '<div class="text-center py-4 text-muted small">目前沒有符合條件的原始貼文。</div>'; return; }
       const isStaff = (errandState.role === 'staff' || errandState.role === 'approver');
@@ -447,7 +482,10 @@
                   return `<span class="badge ${badgeCls}">${escapeHtml(f.platform)}｜${escapeHtml(authLabel)}</span>`;
                 })()}
               </div>
-              <span class="text-muted">${escapeHtml((f.published_at || f.collected_at || '').slice(0, 16))}</span>
+              <span class="text-muted text-end" style="font-size:0.86em;">
+                ${f.published_at ? `發布 ${escapeHtml(f.published_at.slice(0, 16))}` : ''}
+                ${f.collected_at ? `${f.published_at ? ' <span class="opacity-50">|</span> ' : ''}更新 ${escapeHtml(f.collected_at.slice(5, 16))}` : ''}
+              </span>
             </div>
             ${f.title ? `<div class="card-title-lg mb-1">${escapeHtml(f.title)}</div>` : ''}
             <div class="small text-secondary mb-2" style="white-space:pre-wrap;">${escapeHtml(f.content)}</div>
@@ -514,10 +552,13 @@
         keyword: kw,
         ttl_hours: Number(document.getElementById('eTtlSel').value) || 24,
         note: document.getElementById('eNoteInput').value.trim(),
-        sort_mode: document.getElementById('eSortSel').value || 'RECENT'
+        sort_mode: document.getElementById('eSortSel').value || 'RECENT',
+        exclude_kw: (document.getElementById('eExcludeInput')?.value || '').trim(),
+        min_likes: (document.getElementById('eMinLikesInput')?.value || '').trim(),
+        max_posts: (document.getElementById('eMaxPostsInput')?.value || '').trim(),
+        extra_rule: (document.getElementById('eExtraRuleInput')?.value || '').trim()
       }]);
-      document.getElementById('eKwInput').value = '';
-      document.getElementById('eNoteInput').value = '';
+      ['eKwInput','eNoteInput','eExcludeInput','eMinLikesInput','eMaxPostsInput','eExtraRuleInput'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       document.getElementById('eAndPreview').classList.add('d-none');
       document.getElementById('eSymbolWarn').classList.add('d-none');
     });
@@ -527,14 +568,14 @@
     });
     document.getElementById('eSampleBtn').addEventListener('click', () => {
       downloadCsvWithBom('原始貼文牆追蹤詞_範例.csv', [
-        ['keyword','ttl_hours','note','sort_mode'],
-        ['預售屋 交屋','48','空格＝同時包含兩詞（雙軌）','BOTH'],
-        ['社子島','24','高互動風向（熱門TOP）','TOP'],
-        ['房仲糾紛','24','即時監看（最新）','RECENT']
+        ['keyword','ttl_hours','note','sort_mode','exclude_kw','min_likes','max_posts','extra_rule'],
+        ['預售屋 交屋','48','空格＝同時包含兩詞（雙軌）','BOTH','團購 裝潢','10','15','只收抱怨驗屋瑕疵貼文'],
+        ['社子島','24','高互動風向（熱門TOP）','TOP','美食 旅遊 釣魚','20','15',''],
+        ['房仲糾紛','24','即時監看（最新）','RECENT','','','10','']
       ]);
     });
     document.getElementById('eExportKwBtn').addEventListener('click', () => {
-      downloadCsvWithBom('原始貼文牆追蹤詞.csv', [['keyword','ttl_hours','note','sort_mode']].concat((errandState.keywords||[]).map(k => [k.keyword, k.remain_hours, k.note, normSortMode(k.sort_mode)])));
+      downloadCsvWithBom('原始貼文牆追蹤詞.csv', [['keyword','ttl_hours','note','sort_mode','exclude_kw','min_likes','max_posts','extra_rule']].concat((errandState.keywords||[]).map(k => [k.keyword, k.remain_hours, k.note, normSortMode(k.sort_mode), k.exclude_kw || '', k.min_likes ?? '', k.max_posts ?? '', k.extra_rule || ''])));
     });
     document.getElementById('eImportCsvBtn').addEventListener('click', () => document.getElementById('eImportCsv').click());
     document.getElementById('eImportCsv').addEventListener('change', (e) => {
@@ -545,7 +586,11 @@
           keyword: x[0].replace(/\u3000/g, ' ').replace(/\s+/g, ' ').trim(),
           ttl_hours: Number(x[1]) || 24,
           note: x[2] || '',
-          sort_mode: normSortMode(x[3])
+          sort_mode: normSortMode(x[3]),
+          exclude_kw: x[4] || '',
+          min_likes: x[5] || '',
+          max_posts: x[6] || '',
+          extra_rule: x[7] || ''
         }));
         const box = document.getElementById('eCsvPreview');
         const isStaff = (errandState.role === 'staff' || errandState.role === 'approver');

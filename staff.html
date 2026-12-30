@@ -1835,6 +1835,7 @@
       const pendingCloseTag = ((flags.includes('[已奉核待結案]') || Object.values(c.reviews_by_unit || {}).some(r => r && r.action === 'APPROVED_BY_BOSS')) && c.review_status !== '已解決') ? `<span class="badge rounded-pill text-bg-primary">${wrIcon('pin', 'wr-ico-blue')} 已奉核待結案</span>` : '';
       const resolvedDoneTag = (c.review_status === '已解決' && !isNoAssignUnit(c.main_unit)) ? (flags.includes('[已澄清]') ? `<span class="badge rounded-pill text-bg-success">${wrIcon('shield', 'wr-ico-green')} 已澄清結案</span>` : `<span class="badge rounded-pill text-bg-success">${wrIcon('check', 'wr-ico-green')} 核定結案</span>`) : '';
       const matrixSummaryHtml = (c.review_status === '已解決') ? '' : matrix.summary;
+      const execTag = flags.includes('[已呈閱長官]') ? `<span class="badge rounded-pill text-bg-dark">${wrIcon('user-tie')} 已呈長官</span>` : '';
       const returnedTag = flags.includes('[幕僚退回:') ? `<span class="badge rounded-pill text-bg-danger">↩️ 已退回修正</span>` : '';
       const overdueTag = buildOverdueBadge(c, matrix);
       const checkedAttr = selectedBatchIds.has(c.case_id) ? 'checked' : '';
@@ -1848,7 +1849,7 @@
               <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                 <div class="d-flex align-items-center gap-1 flex-wrap">
                   <span class="badge rounded-pill px-2 py-1 ${getLightClass(c.light)}">${escapeHtml(c.light)}</span>
-                  ${parseMediaInquiryComments(c).isMedia ? `<span class="badge rounded-pill badge-media-urgent">${wrIcon('alert')} 媒體索授權</span>` : ''}${resolvedDoneTag}${obsTag}${intakeTag}${pendingCloseTag}${returnedTag}${warnTag}${renderHeatBadge(c)}${matrixSummaryHtml}${overdueTag}
+                  ${parseMediaInquiryComments(c).isMedia ? `<span class="badge rounded-pill badge-media-urgent">${wrIcon('alert')} 媒體索授權</span>` : ''}${execTag}${resolvedDoneTag}${obsTag}${intakeTag}${pendingCloseTag}${returnedTag}${warnTag}${renderHeatBadge(c)}${matrixSummaryHtml}${overdueTag}
                 </div>
                 <span class="small text-muted flex-shrink-0 d-md-none" style="padding-top:2px;">${escapeHtml(formatShortTime(c.collected_at))}</span>
                 <span class="small text-muted flex-shrink-0 d-none d-md-inline" style="padding-top:2px;">${formatDatePair(c.published_at, c.collected_at)}</span>

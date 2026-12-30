@@ -123,6 +123,26 @@
     .timeline-item:last-child { padding-bottom:0.1rem; }
     .timeline-item::before { content:""; position:absolute; left:-1.18rem; top:0.35rem; width:8px; height:8px; border-radius:50%; background:#4A6B82; border:2px solid #FAF7F0; }
     .timeline-item.is-latest::before { background:#146C43; width:9px; height:9px; left:-1.21rem; }
+
+    /* === v4.23 長官趨勢雷達（哨兵 4 號）暖系極簡閱讀器 === */
+    .exec-mode-tabs { display:inline-flex; gap:0.35rem; background:#FAF7F0; border:1px solid var(--border-soft); border-radius:999px; padding:0.22rem; }
+    .exec-mode-tabs .btn { border-radius:999px !important; border:1px solid transparent; padding:0.32rem 0.95rem; font-weight:600; color:#5A544C; background:transparent; }
+    .exec-mode-tabs .btn.active { background:#FFFFFF !important; border-color:#BDD4E5 !important; color:#1F4158 !important; box-shadow:0 1px 4px rgba(31,65,88,0.08); }
+    .radar-brief-card { background:#FFFBF2; border:1px solid #EBDAB8; border-left:4px solid #D4A24C; border-radius:14px; padding:0.9rem 1.1rem; }
+    .radar-bubble { border-radius:999px; border:1px solid #D8CFC0; background:#FFFFFF; color:#2F2E2C; padding:0.32rem 0.8rem; font-weight:600; cursor:pointer; user-select:none; transition:all 0.14s ease; display:inline-flex; align-items:center; gap:0.35rem; }
+    .radar-bubble:hover { background:#FAF7F0; border-color:#BDD4E5; }
+    .radar-bubble.active { background:#E3EEF6; border-color:#8FB6D4; color:#173245; box-shadow:0 1px 4px rgba(31,65,88,0.1); }
+    .radar-bubble.is-muted { opacity:0.62; color:#7A746C; }
+    .radar-bubble-cnt { font-size:0.78em; background:#F2ECE1; color:#5A544C; border-radius:999px; padding:0.05rem 0.42rem; font-weight:700; }
+    .radar-bubble.active .radar-bubble-cnt { background:#FFFFFF; color:#1F4158; }
+    .radar-card { background:#FFFFFF; border:1px solid var(--border-soft); border-radius:14px; padding:0.95rem 1.1rem; margin-bottom:0.75rem; box-shadow:0 2px 6px rgba(0,0,0,0.02); }
+    .radar-card-news { border-left:4px solid #7CA1BD; }
+    .radar-card-social { border-left:4px solid #9B85C2; }
+    .radar-new-pill { background:#FCE5E5; color:#A62117; border:1px solid #F2BBBA; font-size:0.72rem; font-weight:700; padding:0.08rem 0.4rem; border-radius:999px; }
+    .radar-done-pill { background:#E2F2E9; color:#145937; border:1px solid #B5DEC7; font-size:0.78rem; font-weight:600; padding:0.15rem 0.55rem; border-radius:999px; }
+    .radar-progress-box { background:#F4F8FB; border:1px solid #C6DAE8; border-radius:12px; padding:0.85rem 1rem; }
+    .radar-snippet { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; color:#5A544C; line-height:1.5; }
+
     .exec-copy-toast { background:#E8F6EE; border:1px solid #B2DEC5; color:#145937; border-radius:10px; padding:0.45rem 0.75rem; font-size:0.84rem; font-weight:600; }
 
     /* === v4.22 全站三段響應式字級（舒適閱讀版＋A/A+/A++ 三段動態放大｜標題列鎖定防爆版） === */
@@ -215,6 +235,15 @@
   </nav>
 
   <main class="container-fluid px-3 px-md-4 py-3 py-md-4">
+    <!-- v4.23 長官雙分頁切換（重點輿情看板 vs 趨勢雷達） -->
+    <div id="execTabWrap" class="d-none mb-3">
+      <div class="exec-mode-tabs" id="execModeTabs">
+        <button type="button" class="btn btn-sm active" data-tab="MAIN"><i data-ico="dashboard" data-ico-cls="wr-ico-blue"></i>重點輿情看板</button>
+        <button type="button" class="btn btn-sm" data-tab="RADAR"><i data-ico="radio" data-ico-cls="wr-ico-blue"></i>趨勢雷達 <span id="radarTabNewBadge" class="radar-new-pill ms-1 d-none">NEW</span></button>
+      </div>
+    </div>
+
+    <div id="mainBoardWrap">
     <div id="modeNotice" class="alert alert-light border small py-2 px-3 mb-3 d-none d-md-block"></div>
 
     <!-- 手機版：單行燈號膠囊（可直點篩選） -->
@@ -284,7 +313,124 @@
         </table>
       </div>
     </div>
+    </div><!-- /mainBoardWrap -->
+
+    <!-- v4.23 哨兵 4 號：長官趨勢雷達閱讀器 -->
+    <div id="execRadarSection" class="d-none" style="max-width:980px; margin:0 auto;">
+      <!-- 1. 每日 07:30 趨勢晨報（預設展開、一鍵收合） -->
+      <div id="radarMorningBriefCard" class="radar-brief-card mb-3 d-none">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+          <div class="fw-bold" style="color:#7A5200;"><i data-ico="megaphone" data-ico-cls="wr-ico-amber"></i>今日趨勢晨報 <span id="radarBriefTime" class="small fw-normal text-muted ms-1"></span></div>
+          <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" id="radarBriefToggleBtn" data-bs-toggle="collapse" data-bs-target="#radarBriefBody" aria-expanded="true">收合 ▴</button>
+        </div>
+        <div class="collapse show mt-2" id="radarBriefBody">
+          <div id="radarBriefText" class="small" style="white-space:pre-wrap; line-height:1.6; color:#3A352F;"></div>
+        </div>
+      </div>
+
+      <!-- 2. 常用議題泡泡＋自訂議題＋編輯泡泡 -->
+      <div class="filter-panel p-3 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <span class="small fw-bold text-muted"><i data-ico="target" data-ico-cls="wr-ico-blue"></i>關注議題（點擊切換篩選）</span>
+          <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="openEditBubblesBtn"><i data-ico="edit"></i>編輯泡泡</button>
+        </div>
+        <div id="radarBubbleBar" class="d-flex flex-wrap gap-2 mb-3"></div>
+        <div class="row g-2 align-items-center">
+          <div class="col-12 col-md-7">
+            <div class="input-group input-group-sm">
+              <input type="text" id="radarCustomKwInput" class="form-control" placeholder="臨時想看什麼議題？輸入關鍵字立即搜主流新聞＋社群..." />
+              <button type="button" class="btn btn-primary text-nowrap" id="radarCustomSearchBtn"><i data-ico="search"></i>立即搜尋</button>
+            </div>
+          </div>
+          <div class="col-12 col-md-5 d-flex justify-content-md-end gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" id="radarAiDigestBtn"><i data-ico="sparkles" data-ico-cls="wr-ico-blue"></i>請 AI 整理目前議題</button>
+          </div>
+        </div>
+        <!-- 非阻塞背景搜尋狀態列 -->
+        <div id="radarBgStatusBanner" class="alert alert-info py-2 px-3 small mt-2 mb-0 d-none"></div>
+      </div>
+
+      <!-- 3. 一鍵 AI 整理進度條與結果區 -->
+      <div id="radarAiProgressBox" class="radar-progress-box mb-3 d-none">
+        <div class="d-flex justify-content-between align-items-center small fw-semibold mb-1" style="color:#1F4158;">
+          <span id="radarAiProgressLabel"><i data-ico="sparkles" data-ico-cls="wr-ico-blue"></i>1/3 正在彙整近 3 日主流新聞與社群...</span>
+          <span id="radarAiProgressEta" class="text-muted">預估約 8～12 秒</span>
+        </div>
+        <div class="progress" style="height:8px; border-radius:999px;">
+          <div id="radarAiProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width:20%; background-color:#4A6B82;"></div>
+        </div>
+      </div>
+      <div id="radarAiResultCard" class="radar-brief-card mb-3 d-none" style="background:#F4F8FB; border-color:#C6DAE8; border-left-color:#4A6B82;">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+          <div class="fw-bold" style="color:#1F4158;"><i data-ico="sparkles" data-ico-cls="wr-ico-blue"></i>AI 趨勢重點整理 <span id="radarAiResultMeta" class="small fw-normal text-muted ms-1"></span></div>
+          <button type="button" class="btn-close btn-sm" id="closeRadarAiResultBtn" aria-label="關閉"></button>
+        </div>
+        <div id="radarAiResultText" class="small" style="white-space:pre-wrap; line-height:1.65; color:#262523;"></div>
+      </div>
+
+      <!-- 4. 來源與排序切換列 -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="btn-group btn-group-sm" id="radarSourceFilterGroup">
+          <button type="button" class="btn btn-primary active" data-src="ALL">全部來源</button>
+          <button type="button" class="btn btn-outline-primary" data-src="news"><i data-ico="newspaper"></i>只看新聞</button>
+          <button type="button" class="btn btn-outline-primary" data-src="social"><i data-ico="message"></i>只看社群</button>
+        </div>
+        <div class="btn-group btn-group-sm" id="radarOrderGroup">
+          <button type="button" class="btn btn-dark active" data-ord="TIME"><i data-ico="clock"></i>時間最新</button>
+          <button type="button" class="btn btn-outline-dark" data-ord="HEAT"><i data-ico="flame" data-ico-cls="wr-ico-amber"></i>最熱門</button>
+        </div>
+      </div>
+
+      <div id="radarToastArea"></div>
+      <div id="radarLoadingBox" class="text-center py-5 text-muted d-none"><div class="spinner-border spinner-border-sm me-2"></div>載入趨勢雷達中...</div>
+      <div id="radarEmptyBox" class="text-center py-5 text-muted d-none">此議題目前尚無符合條件的新聞或社群貼文，可點擊上方「立即搜尋」抓取最新動態。</div>
+      <div id="radarFeedList"></div>
+    </div>
   </main>
+
+  <!-- 編輯常用泡泡 Modal -->
+  <div class="modal fade" id="editBubblesModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius:16px;">
+        <div class="modal-header border-bottom-0 pb-1">
+          <h6 class="modal-title fw-bold"><i data-ico="edit"></i>編輯常用議題泡泡（上限 10 顆）</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body pt-2 small">
+          <div id="editBubblesList" class="d-flex flex-wrap gap-2 mb-3"></div>
+          <div class="input-group input-group-sm">
+            <input type="text" id="newBubbleInput" class="form-control" placeholder="輸入新議題名稱後按 Enter 或點新增..." />
+            <button type="button" class="btn btn-outline-primary" id="addBubbleBtn">＋ 新增</button>
+          </div>
+          <div class="text-muted mt-2" style="font-size:12px;">儲存後系統會自動為新加入的議題抓取近 3 日主流新聞，並納入每日 07:30 晨報。</div>
+        </div>
+        <div class="modal-footer border-top-0">
+          <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-primary btn-sm" id="saveBubblesBtn">儲存泡泡設定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 交幕僚立案確認 Modal -->
+  <div class="modal fade" id="execAssignConfirmModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius:16px;">
+        <div class="modal-header border-bottom-0 pb-1">
+          <h6 class="modal-title fw-bold"><i data-ico="pin" data-ico-cls="wr-ico-blue"></i>確認轉交幕僚立案</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body pt-2 small">
+          <div class="mb-2">確定要將以下新聞／貼文轉入戰情室「待幕僚初審」並標記為<strong>長官交辦</strong>嗎？</div>
+          <div class="p-2 rounded border bg-light fw-semibold" id="execAssignTitlePreview"></div>
+        </div>
+        <div class="modal-footer border-top-0">
+          <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-primary btn-sm" id="execAssignProceedBtn">確認交幕僚立案</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="modal fade" id="caseDetailModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -453,6 +599,8 @@
         actCol.classList.toggle('col-md-3', roleMode !== 'exec');
       }
       if (greenLbl) greenLbl.innerHTML = wrIcon('dot-green') + (roleMode === 'exec' ? '綠燈一般關注' : '綠燈趨勢掌握');
+      const execTabWrap = document.getElementById('execTabWrap');
+      if (execTabWrap) execTabWrap.classList.toggle('d-none', !['exec', 'approver', 'staff'].includes(roleMode));
 
       if (roleMode === 'exec') {
         b.className = 'badge rounded-pill text-bg-dark';
@@ -1136,6 +1284,371 @@
         toastEl.classList.remove('d-none');
       }
     }));
+
+
+    // === v4.23 哨兵 4 號：長官趨勢雷達前端控制器 ===
+    const RADAR_LAST_VISIT_KEY = 'WARROOM_RADAR_LAST_VISIT_MS';
+    const RADAR_ACTION_MAP_KEY = 'WARROOM_RADAR_DONE_MAP';
+    let radarState = { loaded: false, topics: [], feed: [], morning_brief: null };
+    let radarActiveTopic = '';
+    let radarSourceFilter = 'ALL';
+    let radarOrderMode = 'TIME';
+    let radarLastVisitMs = Number(localStorage.getItem(RADAR_LAST_VISIT_KEY) || 0);
+    let editBubblesDraft = [];
+    let pendingAssignItem = null;
+    const editBubblesModal = new bootstrap.Modal(document.getElementById('editBubblesModal'));
+    const execAssignConfirmModal = new bootstrap.Modal(document.getElementById('execAssignConfirmModal'));
+
+    function getRadarDoneMap() {
+      try { return JSON.parse(localStorage.getItem(RADAR_ACTION_MAP_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function markRadarDone(key, type) {
+      const m = getRadarDoneMap();
+      m[key] = type;
+      try { localStorage.setItem(RADAR_ACTION_MAP_KEY, JSON.stringify(m)); } catch (e) {}
+    }
+    function getRadarItemKey(f) {
+      return String(f.url || f.title || '').slice(0, 120);
+    }
+    function showRadarToast(msg, type = 'success') {
+      const id = 'rt_' + Date.now();
+      document.getElementById('radarToastArea').insertAdjacentHTML('afterbegin', `<div id="${id}" class="alert alert-${type} py-2 px-3 small mb-2">${escapeHtml(msg)}</div>`);
+      setTimeout(() => { const el = document.getElementById(id); if (el) el.remove(); }, 4500);
+    }
+    function formatRelativeTime(str) {
+      const s = String(str || '').trim().replace('T', ' ');
+      const ms = new Date(s.replace(/-/g, '/')).getTime();
+      if (isNaN(ms)) return s.slice(5, 16);
+      const diffMin = Math.floor((Date.now() - ms) / 60000);
+      if (diffMin < 1) return '剛剛';
+      if (diffMin < 60) return `${diffMin} 分鐘前`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 12) return `${diffHr} 小時前`;
+      const now = new Date(), dt = new Date(ms);
+      const hhmm = s.slice(11, 16);
+      if (now.toDateString() === dt.toDateString()) return `今天 ${hhmm}`;
+      const yest = new Date(Date.now() - 86400000);
+      if (yest.toDateString() === dt.toDateString()) return `昨天 ${hhmm}`;
+      return s.slice(5, 16);
+    }
+    function parseRadarNumUnit(numStr, unit) {
+      const base = parseFloat(String(numStr || '').replace(/,/g, ''));
+      if (isNaN(base)) return 0;
+      const u = String(unit || '').toLowerCase();
+      if (u === 'k') return Math.round(base * 1000);
+      if (u === 'w' || u === '萬') return Math.round(base * 10000);
+      return Math.round(base);
+    }
+    function parseRadarHeatScore(f) {
+      if (f.source_type !== 'social') return -1;
+      const n = String(f.note || '');
+      const mL = n.match(/讚[:：\s]*([\d,.]+)\s*([kKwW萬])?/i);
+      const mR = n.match(/留[:：\s]*([\d,.]+)\s*([kKwW萬])?/i);
+      const mT = n.match(/轉[:：\s]*([\d,.]+)\s*([kKwW萬])?/i);
+      const l = mL ? parseRadarNumUnit(mL[1], mL[2]) : 0;
+      const r = mR ? parseRadarNumUnit(mR[1], mR[2]) : 0;
+      const t = mT ? parseRadarNumUnit(mT[1], mT[2]) : 0;
+      return l + r * 2 + t * 3;
+    }
+
+    function switchExecMainTab(tabName) {
+      const isRadar = (tabName === 'RADAR');
+      document.querySelectorAll('#execModeTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.getElementById('mainBoardWrap').classList.toggle('d-none', isRadar);
+      document.getElementById('execRadarSection').classList.toggle('d-none', !isRadar);
+      if (isRadar) {
+        document.getElementById('radarTabNewBadge').classList.add('d-none');
+        if (!radarState.loaded) fetchExecRadarData();
+        else renderExecRadar();
+        setTimeout(() => { try { localStorage.setItem(RADAR_LAST_VISIT_KEY, String(Date.now())); } catch (e) {} }, 2500);
+      }
+    }
+
+    async function fetchExecRadarData(silent = false) {
+      const k = getViewKey(); if (!k) return;
+      if (!silent) document.getElementById('radarLoadingBox').classList.remove('d-none');
+      try {
+        const res = await fetch(`${window.WARROOM_CONFIG.GAS_API_URL}?action=listExecRadarData&view_key=${encodeURIComponent(k)}`);
+        const json = await res.json();
+        if (!json.ok) { if (!silent) showRadarToast(json.message || '載入失敗', 'danger'); return; }
+        radarState = { loaded: true, topics: json.topics || [], feed: json.feed || [], morning_brief: json.morning_brief || null };
+        renderExecRadar();
+      } catch (e) {
+        if (!silent) showRadarToast('連線異常：' + e.message, 'danger');
+      } finally {
+        document.getElementById('radarLoadingBox').classList.add('d-none');
+      }
+    }
+
+    function renderExecRadar() {
+      // 1. 晨報卡片
+      const mb = radarState.morning_brief;
+      const mbCard = document.getElementById('radarMorningBriefCard');
+      if (mb && mb.summary) {
+        document.getElementById('radarBriefTime').textContent = `更新於 ${formatRelativeTime(mb.updated_at)}（參考 ${mb.item_count || 0} 則）`;
+        document.getElementById('radarBriefText').textContent = mb.summary;
+        mbCard.classList.remove('d-none');
+      } else {
+        mbCard.classList.add('d-none');
+      }
+
+      // 2. 泡泡列（含近 24h 新增篇數＋0 篇靜音灰階）
+      const cutoff24h = Date.now() - 24 * 3600 * 1000;
+      const cnt24Map = {};
+      (radarState.feed || []).forEach(f => {
+        const ms = new Date(String(f.published_at || f.collected_at || '').replace(/-/g, '/')).getTime();
+        if (isNaN(ms) || ms >= cutoff24h) {
+          cnt24Map[f.keyword] = (cnt24Map[f.keyword] || 0) + 1;
+        }
+      });
+      const total24 = Object.values(cnt24Map).reduce((a, b) => a + b, 0);
+      const bar = document.getElementById('radarBubbleBar');
+      bar.innerHTML = `<span class="radar-bubble ${radarActiveTopic === '' ? 'active' : ''}" data-topic="">全部議題 <span class="radar-bubble-cnt">${total24}</span></span>` +
+        (radarState.topics || []).map(t => {
+          const c = cnt24Map[t] || 0;
+          return `<span class="radar-bubble ${radarActiveTopic === t ? 'active' : ''} ${c === 0 && radarActiveTopic !== t ? 'is-muted' : ''}" data-topic="${escapeHtml(t)}">${escapeHtml(t)} <span class="radar-bubble-cnt">${c}</span></span>`;
+        }).join('');
+      bar.querySelectorAll('.radar-bubble').forEach(el => el.addEventListener('click', () => {
+        radarActiveTopic = el.dataset.topic;
+        renderExecRadar();
+      }));
+
+      // 3. 貼文與新聞列表
+      let list = (radarState.feed || []).filter(f => {
+        if (radarActiveTopic && f.keyword !== radarActiveTopic) return false;
+        if (radarSourceFilter !== 'ALL' && f.source_type !== radarSourceFilter) return false;
+        return true;
+      });
+      const getRadarTimeMs = (x) => {
+        const s = String(x.published_at || x.collected_at || '').trim().replace('T', ' ').replace(/-/g, '/');
+        const ms = new Date(s).getTime();
+        return isNaN(ms) ? 0 : ms;
+      };
+      if (radarOrderMode === 'HEAT') {
+        list = list.slice().sort((a, b) => {
+          const ha = parseRadarHeatScore(a), hb = parseRadarHeatScore(b);
+          if (hb !== ha) return hb - ha;
+          return getRadarTimeMs(b) - getRadarTimeMs(a);
+        });
+      } else {
+        list = list.slice().sort((a, b) => getRadarTimeMs(b) - getRadarTimeMs(a));
+      }
+
+      const feedBox = document.getElementById('radarFeedList');
+      const emptyBox = document.getElementById('radarEmptyBox');
+      if (!list.length) { emptyBox.classList.remove('d-none'); feedBox.innerHTML = ''; return; }
+      emptyBox.classList.add('d-none');
+
+      const doneMap = getRadarDoneMap();
+      feedBox.innerHTML = list.map((f, idx) => {
+        const isSoc = f.source_type === 'social';
+        const colMs = new Date(String(f.collected_at || f.published_at || '').replace(/-/g, '/')).getTime();
+        const isNew = radarLastVisitMs > 0 && !isNaN(colMs) && colMs > radarLastVisitMs;
+        const doneType = doneMap[getRadarItemKey(f)] || '';
+        const srcBadge = isSoc
+          ? `<span class="badge rounded-pill badge-heat-social" style="cursor:default;">${wrIcon('message', 'wr-ico-blue')} Threads｜${escapeHtml(f.author || '網友')}</span>`
+          : `<span class="badge rounded-pill text-bg-primary">${wrIcon('newspaper')} ${escapeHtml(f.platform || '主流媒體')}</span>`;
+        const metricNote = (isSoc && f.note && /讚|留|轉/.test(f.note)) ? `<span class="badge rounded-pill text-bg-warning">${wrIcon('flame', 'wr-ico-amber')} ${escapeHtml(f.note.replace(/[\[\]]/g, ''))}</span>` : '';
+        const showBody = f.content && f.content.trim() !== f.title.trim();
+        return `
+          <div class="radar-card ${isSoc ? 'radar-card-social' : 'radar-card-news'}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1 small">
+              <div class="d-flex flex-wrap align-items-center gap-1">
+                ${srcBadge}
+                <span class="badge rounded-pill text-bg-light border text-dark"># ${escapeHtml(f.keyword)}</span>
+                ${metricNote}
+                ${isNew ? '<span class="radar-new-pill">NEW</span>' : ''}
+              </div>
+              <span class="text-muted text-end" style="font-size:0.86em;">
+                ${escapeHtml(formatRelativeTime(f.published_at || f.collected_at))}${f.collected_at ? ` <span class="opacity-50">·</span> 更新 ${escapeHtml(f.collected_at.slice(5, 16))}` : ''}
+              </span>
+            </div>
+            <div class="card-title-lg mb-1">${f.url ? `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="text-decoration-none text-dark">${escapeHtml(f.title || f.content.slice(0, 45))}</a>` : escapeHtml(f.title || f.content.slice(0, 45))}</div>
+            ${showBody ? `<div class="radar-snippet small mb-2">${escapeHtml(f.content)}</div>` : ''}
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top mt-2">
+              <div class="d-flex align-items-center gap-2">
+                ${f.url ? `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="small text-decoration-none text-muted">${wrIcon('link')} 原文</a>` : ''}
+                ${doneType === 'DIRECTIVE' ? '<span class="radar-done-pill">✓ 已下指示</span>' : (doneType === 'ASSIGNED' ? '<span class="radar-done-pill">✓ 已交幕僚</span>' : '')}
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-radar-assign" data-idx="${idx}">${wrIcon('pin')} 交幕僚立案</button>
+                <div class="btn-group dropup">
+                  <button type="button" class="btn btn-primary btn-sm py-0 px-2 dropdown-toggle" data-bs-toggle="dropdown">${wrIcon('clipboard')} 快速下指示</button>
+                  <ul class="dropdown-menu dropdown-menu-end small shadow-sm">
+                    <li><button type="button" class="dropdown-item js-radar-dir" data-idx="${idx}" data-text="請相關單位了解背景並回報">請相關單位了解背景並回報</button></li>
+                    <li><button type="button" class="dropdown-item js-radar-dir" data-idx="${idx}" data-text="請持續關注此趨勢風向">請持續關注此趨勢風向</button></li>
+                    <li><button type="button" class="dropdown-item js-radar-dir" data-idx="${idx}" data-text="請評估是否需預先準備說帖">請評估是否需預先準備說帖</button></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+
+      feedBox.querySelectorAll('.js-radar-dir').forEach(btn => btn.addEventListener('click', async () => {
+        const item = list[Number(btn.dataset.idx)];
+        if (!item) return;
+        const msg = [`【趨勢雷達交辦】`, `議題：${item.keyword}（${item.platform}）`, `標題：${item.title}`, item.url ? `連結：${item.url}` : '', `指示：${btn.dataset.text}`].filter(Boolean).join('\n');
+        await safeCopyText(msg);
+        markRadarDone(getRadarItemKey(item), 'DIRECTIVE');
+        showRadarToast(`已複製交辦文字，可直接貼至 TaipeiON 或 LINE`, 'success');
+        renderExecRadar();
+      }));
+
+      feedBox.querySelectorAll('.js-radar-assign').forEach(btn => btn.addEventListener('click', () => {
+        pendingAssignItem = list[Number(btn.dataset.idx)];
+        if (!pendingAssignItem) return;
+        document.getElementById('execAssignTitlePreview').textContent = pendingAssignItem.title || pendingAssignItem.content.slice(0, 50);
+        execAssignConfirmModal.show();
+      }));
+    }
+
+    // 編輯泡泡 Modal 邏輯
+    function renderEditBubblesList() {
+      const box = document.getElementById('editBubblesList');
+      box.innerHTML = editBubblesDraft.map((t, i) => `
+        <span class="badge rounded-pill text-bg-light border text-dark py-2 px-3 d-inline-flex align-items-center gap-2">
+          <span>${escapeHtml(t)}</span>
+          <span class="text-danger js-rm-bub" data-i="${i}" style="cursor:pointer;">×</span>
+        </span>`).join('');
+      box.querySelectorAll('.js-rm-bub').forEach(sp => sp.addEventListener('click', () => {
+        editBubblesDraft.splice(Number(sp.dataset.i), 1);
+        renderEditBubblesList();
+      }));
+    }
+
+    document.getElementById('openEditBubblesBtn').addEventListener('click', () => {
+      editBubblesDraft = (radarState.topics || []).slice();
+      renderEditBubblesList();
+      editBubblesModal.show();
+    });
+    function addDraftBubble() {
+      const inp = document.getElementById('newBubbleInput');
+      const v = inp.value.replace(/\u3000/g, ' ').replace(/\s+/g, ' ').trim();
+      if (v.length < 2) return;
+      if (editBubblesDraft.length >= 10) { showRadarToast('常用泡泡上限為 10 顆', 'warning'); return; }
+      if (!editBubblesDraft.includes(v)) editBubblesDraft.push(v);
+      inp.value = '';
+      renderEditBubblesList();
+    }
+    document.getElementById('addBubbleBtn').addEventListener('click', addDraftBubble);
+    document.getElementById('newBubbleInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addDraftBubble(); } });
+    document.getElementById('saveBubblesBtn').addEventListener('click', async () => {
+      if (!editBubblesDraft.length) { showRadarToast('請至少保留 1 顆泡泡', 'warning'); return; }
+      const btn = document.getElementById('saveBubblesBtn');
+      btn.disabled = true; btn.textContent = '儲存中...';
+      try {
+        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'saveExecTopics', view_key: getViewKey(), topics: editBubblesDraft })
+        });
+        const json = await res.json();
+        if (!json.ok) { showRadarToast(json.message || '儲存失敗', 'danger'); return; }
+        editBubblesModal.hide();
+        showRadarToast(`已更新常用泡泡${json.news_added ? '，並即時抓回 ' + json.news_added + ' 則主流新聞' : ''}`, 'success');
+        await fetchExecRadarData(true);
+      } finally { btn.disabled = false; btn.textContent = '儲存泡泡設定'; }
+    });
+
+    // 自訂議題即時搜尋（新聞秒出＋社群背景補上）
+    document.getElementById('radarCustomSearchBtn').addEventListener('click', async () => {
+      const inp = document.getElementById('radarCustomKwInput');
+      const kw = inp.value.replace(/\u3000/g, ' ').replace(/\s+/g, ' ').trim();
+      if (kw.length < 2) { showRadarToast('請輸入至少 2 個字的議題關鍵字', 'warning'); return; }
+      const btn = document.getElementById('radarCustomSearchBtn');
+      const bgBanner = document.getElementById('radarBgStatusBanner');
+      btn.disabled = true; btn.textContent = '搜尋新聞中...';
+      try {
+        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'execSearchTopicNow', view_key: getViewKey(), keyword: kw, include_social: true })
+        });
+        const json = await res.json();
+        if (!json.ok) { showRadarToast(json.message || '搜尋失敗', 'danger'); return; }
+        radarActiveTopic = kw;
+        if (!radarState.topics.includes(kw)) radarState.topics.push(kw);
+        inp.value = '';
+        bgBanner.innerHTML = `${wrIcon('newspaper')} 已為您抓回 <strong>${json.news_added || 0}</strong> 則「${escapeHtml(kw)}」主流新聞${json.threads_msg ? '｜' + wrIcon('message') + ' ' + escapeHtml(json.threads_msg) : ''}`;
+        bgBanner.classList.remove('d-none');
+        await fetchExecRadarData(true);
+        if (json.threads_triggered) {
+          setTimeout(() => fetchExecRadarData(true), 65000);
+        }
+      } finally { btn.disabled = false; btn.innerHTML = `${wrIcon('search')} 立即搜尋`; }
+    });
+
+    // 一鍵 AI 整理（含分階段進度條）
+    document.getElementById('radarAiDigestBtn').addEventListener('click', async () => {
+      const pBox = document.getElementById('radarAiProgressBox');
+      const pBar = document.getElementById('radarAiProgressBar');
+      const pLbl = document.getElementById('radarAiProgressLabel');
+      const rCard = document.getElementById('radarAiResultCard');
+      const btn = document.getElementById('radarAiDigestBtn');
+      btn.disabled = true;
+      rCard.classList.add('d-none');
+      pBox.classList.remove('d-none');
+      pBar.style.width = '22%';
+      pLbl.innerHTML = `${wrIcon('sparkles', 'wr-ico-blue')} 1/3 正在彙整近 3 日主流新聞與社群...`;
+      const t1 = setTimeout(() => { pBar.style.width = '58%'; pLbl.innerHTML = `${wrIcon('sparkles', 'wr-ico-blue')} 2/3 AI 提煉趨勢焦點與正反觀點...`; }, 2200);
+      const t2 = setTimeout(() => { pBar.style.width = '86%'; pLbl.innerHTML = `${wrIcon('sparkles', 'wr-ico-blue')} 3/3 正在產出長官閱讀版懶人包...`; }, 5800);
+      try {
+        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'generateExecAiDigest', view_key: getViewKey(), keyword: radarActiveTopic })
+        });
+        const json = await res.json();
+        clearTimeout(t1); clearTimeout(t2);
+        pBox.classList.add('d-none');
+        if (!json.ok) { showRadarToast(json.message || 'AI 整理失敗', 'danger'); return; }
+        document.getElementById('radarAiResultMeta').textContent = `${radarActiveTopic || '全部議題'}｜參考 ${json.item_count || 0} 則${json.cached ? '（快取）' : ''}`;
+        document.getElementById('radarAiResultText').textContent = json.summary || '';
+        rCard.classList.remove('d-none');
+      } catch (e) {
+        clearTimeout(t1); clearTimeout(t2);
+        pBox.classList.add('d-none');
+        showRadarToast('AI 整理連線異常：' + e.message, 'danger');
+      } finally { btn.disabled = false; }
+    });
+    document.getElementById('closeRadarAiResultBtn').addEventListener('click', () => document.getElementById('radarAiResultCard').classList.add('d-none'));
+
+    // 交幕僚立案確認送出
+    document.getElementById('execAssignProceedBtn').addEventListener('click', async () => {
+      if (!pendingAssignItem) return;
+      const btn = document.getElementById('execAssignProceedBtn');
+      btn.disabled = true; btn.textContent = '立案中...';
+      try {
+        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'execCreateStaffCase', view_key: getViewKey(),
+            title: pendingAssignItem.title, content: pendingAssignItem.content,
+            url: pendingAssignItem.url, platform: pendingAssignItem.platform
+          })
+        });
+        const json = await res.json();
+        execAssignConfirmModal.hide();
+        if (!json.ok) { showRadarToast(json.message || '立案失敗', 'danger'); return; }
+        markRadarDone(getRadarItemKey(pendingAssignItem), 'ASSIGNED');
+        showRadarToast(json.message || '已轉交幕僚立案', 'success');
+        renderExecRadar();
+      } finally { btn.disabled = false; btn.textContent = '確認交幕僚立案'; }
+    });
+
+    document.querySelectorAll('#execModeTabs button').forEach(b => b.addEventListener('click', () => switchExecMainTab(b.dataset.tab)));
+    document.querySelectorAll('#radarSourceFilterGroup button').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('#radarSourceFilterGroup button').forEach(b => { b.classList.remove('active','btn-primary'); b.classList.add('btn-outline-primary'); });
+      btn.classList.add('active','btn-primary'); btn.classList.remove('btn-outline-primary');
+      radarSourceFilter = btn.dataset.src;
+      renderExecRadar();
+    }));
+    document.querySelectorAll('#radarOrderGroup button').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('#radarOrderGroup button').forEach(b => { b.classList.remove('active','btn-dark'); b.classList.add('btn-outline-dark'); });
+      btn.classList.add('active','btn-dark'); btn.classList.remove('btn-outline-dark');
+      radarOrderMode = btn.dataset.ord;
+      renderExecRadar();
+    }));
+    document.getElementById('radarBriefBody').addEventListener('shown.bs.collapse', () => { document.getElementById('radarBriefToggleBtn').textContent = '收合 ▴'; });
+    document.getElementById('radarBriefBody').addEventListener('hidden.bs.collapse', () => { document.getElementById('radarBriefToggleBtn').textContent = '展開 ▾'; });
 
     initFilterOptions();
     fetchCases(false);
