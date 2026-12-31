@@ -28,6 +28,20 @@
     .v424-exec-hide-btn { border:1px solid #E5DEC9; background:#FAF7F0; color:#6E6860; border-radius:999px; padding:0.18rem 0.6rem; font-size:0.78rem; }
     .v424-exec-hide-btn:hover { background:#FCE5E5; border-color:#F2BBBA; color:#A62117; }
     .v424-undo-bar { position:fixed; left:50%; transform:translateX(-50%); bottom:1.1rem; z-index:1060; background:#262523; color:#FFFFFF; border-radius:999px; padding:0.45rem 1rem; box-shadow:0 8px 24px rgba(0,0,0,0.2); display:flex; align-items:center; gap:0.75rem; font-size:0.88rem; }
+    .v424-tab-bar .btn.is-disabled-hint { color:#9A948C !important; opacity:0.65; }
+    .v424-tab-bar .btn.is-disabled-hint.active { color:#6E6860 !important; opacity:1; }
+    .v424-seg-switch { display:inline-flex; background:#FAF7F0; border:1px solid var(--border-soft); border-radius:999px; padding:2px; gap:2px; }
+    .v424-seg-switch .btn { border-radius:999px !important; border:1px solid transparent; padding:0.24rem 0.72rem; font-size:0.84rem; background:transparent; color:#5A544C; white-space:nowrap; }
+    .v424-seg-switch .btn.active { background:#FFFFFF !important; border-color:#A8C6DC !important; color:#1F4158 !important; font-weight:700; box-shadow:0 1px 2px rgba(31,65,88,0.08); }
+    .v424-unit-gear-btn { border:1px solid #CFC9BE; background:#FFFFFF; color:#4A6B82; border-radius:10px; padding:0.24rem 0.62rem; font-size:0.84rem; white-space:nowrap; }
+    .v424-unit-gear-btn:hover { background:#FAF7F0; }
+    .v424-sort-pill { border:1px solid var(--border-soft); background:#FFFFFF; color:#5A544C; border-radius:999px; padding:0.18rem 0.68rem; font-size:0.8rem; }
+    .v424-sort-pill.active { background:#E3EEF6; border-color:#A8C6DC; color:#1F4158; font-weight:700; }
+    .v424-preview-box { background:#F7FAFD; border:1px solid #A8C6DC; border-radius:12px; padding:0.75rem; }
+    @media (max-width: 480px) {
+      .navbar-soft .btn-sm { padding:0.22rem 0.45rem; font-size:0.78rem; }
+      .navbar-soft .fs-6 { font-size:0.95rem !important; }
+    }
   </style>
 </head>
 <body>
@@ -55,7 +69,7 @@
         <a id="officeReturnBtn" href="review.html" class="btn btn-outline-primary btn-sm d-none">↩️ 返回本科回覆台</a>
         <a id="staffEntryBtn" href="staff.html" class="btn btn-outline-secondary btn-sm d-none">幕僚初審台</a>
         <button type="button" class="btn btn-outline-secondary btn-sm wr-fs-btn" data-font-scale-btn title="字級切換">A</button>
-        <button id="refreshBtn" class="btn btn-outline-secondary btn-sm">重新整理</button>
+        <button id="refreshBtn" class="btn btn-outline-secondary btn-sm">刷新</button>
         <button id="logoutBtn" class="btn btn-link btn-sm text-muted text-decoration-none px-1">登出</button>
       </div>
     </div>
@@ -73,23 +87,24 @@
 
     <section id="casesSection">
       <div class="card border-0 shadow-sm p-3 mb-3" style="border-radius:14px;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 d-none" id="myUnitsWrap">
+          <div class="v424-seg-switch" id="scopeSwitchGroup">
+            <button type="button" class="btn" id="scopeMineBtn" data-scope="MINE">督導科室 (0)</button>
+            <button type="button" class="btn active" id="scopeAllBtn" data-scope="ALL">全局總覽</button>
+          </div>
+          <button type="button" class="v424-unit-gear-btn" id="myUnitsConfigBtn" title="設定督導科室">⚙ 科室</button>
+        </div>
         <div class="row g-2 align-items-center">
-          <div class="col-12 col-md-4">
-            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="搜尋標題、案號、單位..." />
+          <div class="col-12 col-md-6">
+            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="搜尋標題、案號、科室..." />
           </div>
-          <div class="col-6 col-md-3">
-            <select id="unitFilter" class="form-select form-select-sm"><option value="">全部科室／地所</option></select>
-          </div>
-          <div class="col-6 col-md-2 d-none" id="myUnitsWrap">
-            <div class="btn-group w-100 btn-group-sm">
-              <button type="button" class="btn btn-outline-primary" id="myUnitsToggleBtn">我的科室</button>
-              <button type="button" class="btn btn-outline-secondary" id="myUnitsConfigBtn" title="設定督導科室">⚙</button>
+          <div class="col-12 col-md-6 d-flex flex-wrap justify-content-between justify-content-md-end align-items-center gap-2">
+            <div class="d-flex gap-1" id="sortGroup">
+              <button type="button" class="btn v424-sort-pill active" data-sort="TIME">最新</button>
+              <button type="button" class="btn v424-sort-pill" data-sort="LIGHT">燈號</button>
+              <button type="button" class="btn v424-sort-pill" data-sort="HEAT">熱度</button>
             </div>
-          </div>
-          <div class="col-12 col-md-3 d-flex justify-content-md-end gap-1" id="sortGroup">
-            <button type="button" class="btn btn-sm btn-primary active" data-sort="TIME">時間最新</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-sort="LIGHT">燈號優先</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-sort="HEAT">擴散熱度</button>
+            <span class="small text-muted" id="caseTotalCount"></span>
           </div>
         </div>
       </div>
@@ -125,7 +140,7 @@
           </div>
         </div>
         <div id="shareRadarHint" class="small text-muted mb-2 d-none"></div>
-        <div id="radarBubbleBar" class="d-flex flex-wrap gap-1 mb-2"></div>
+        <div id="radarBubbleBar" class="d-flex flex-nowrap overflow-auto gap-1 mb-2 pb-1" style="scrollbar-width:none;"></div>
         <div class="d-flex flex-wrap gap-2 align-items-center" id="radarActionRow">
           <input type="text" id="radarCustomKw" class="form-control form-control-sm" style="max-width:220px;" placeholder="輸入自訂議題立即搜尋..." />
           <button type="button" class="btn btn-primary btn-sm" id="radarSearchNowBtn">立即搜尋</button>
@@ -142,9 +157,18 @@
       </div>
 
       <div id="radarAiDigestBox" class="card border-0 shadow-sm p-3 mb-3 d-none" style="border-radius:14px;">
-        <div class="d-flex justify-content-between align-items-center mb-1">
-          <strong class="small" style="color:#1F4158;">AI 趨勢簡報</strong>
-          <span class="meta-mono" id="radarAiDigestTime"></span>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <strong class="small" style="color:#1F4158;">AI 趨勢簡報</strong>
+            <select id="radarDigestScopeSelect" class="form-select form-select-sm" style="width:auto;min-width:130px;">
+              <option value="">全部議題</option>
+            </select>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="meta-mono" id="radarAiDigestTime"></span>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="radarDigestToggleBtn">收合</button>
+            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 d-none" id="radarDigestRecalcBtn">重算</button>
+          </div>
         </div>
         <div id="radarAiDigestBody" class="small" style="white-space:pre-line;"></div>
       </div>
@@ -248,13 +272,140 @@
     let seniorName = '';
     let officeName = '';
     let seniorRadarEnabled = false;
-    let activeMainTab = 'FOCUS';
+    let activeMainTab = 'OVERVIEW';
     let activeSort = 'TIME';
     let onlyMyUnits = false;
     let showExecHiddenList = false;
     let userPrefs = { sort: 'TIME', units: [], starred: [], hidden: {} };
     let radarData = { topics: [], feed: [], morning_brief: null, read_only: false };
     let activeRadarTopic = '';
+    let activeDigestScope = '';
+    let digestCollapsed = false;
+    const DIGEST_TTL_MS = 45 * 60 * 1000;
+    const DIGEST_STORE_KEY = 'WARROOM_EXEC_DIGEST_CACHE_V1';
+    const digestMemCache = {};
+
+    function loadDigestCacheMap_() {
+      try {
+        const raw = sessionStorage.getItem(DIGEST_STORE_KEY);
+        if (!raw) return {};
+        const obj = JSON.parse(raw);
+        return (obj && typeof obj === 'object') ? obj : {};
+      } catch (e) { return {}; }
+    }
+    function saveDigestCacheMap_(map) {
+      try {
+        const keys = Object.keys(map);
+        if (keys.length > 8) {
+          keys.sort((a, b) => (map[a].saved_at || 0) - (map[b].saved_at || 0));
+          keys.slice(0, keys.length - 8).forEach(k => delete map[k]);
+        }
+        sessionStorage.setItem(DIGEST_STORE_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+    function getCachedDigest_(scope) {
+      const k = String(scope || '');
+      const now = Date.now();
+      const m = digestMemCache[k];
+      if (m && (now - (m.saved_at || 0)) < DIGEST_TTL_MS) return m;
+      const store = loadDigestCacheMap_();
+      const s = store[k];
+      if (s && (now - (s.saved_at || 0)) < DIGEST_TTL_MS) {
+        digestMemCache[k] = s;
+        return s;
+      }
+      return null;
+    }
+    function setCachedDigest_(scope, entry) {
+      const k = String(scope || '');
+      const rec = Object.assign({}, entry, { saved_at: Date.now() });
+      digestMemCache[k] = rec;
+      const store = loadDigestCacheMap_();
+      store[k] = rec;
+      saveDigestCacheMap_(store);
+    }
+    function syncDigestScopeOptions_(topics) {
+      const sel = document.getElementById('radarDigestScopeSelect');
+      if (!sel) return;
+      const store = loadDigestCacheMap_();
+      const prev = activeDigestScope;
+      const opts = ['<option value="">全部議題' + (store[''] ? '（已快取）' : '') + '</option>'];
+      (topics || []).forEach(t => {
+        const tag = store[t] ? '（已快取）' : '';
+        opts.push(`<option value="${escapeHtml(t)}">${escapeHtml(t)}${tag}</option>`);
+      });
+      sel.innerHTML = opts.join('');
+      sel.value = prev;
+    }
+    function renderDigestCard_(scope, entry, opts = {}) {
+      const box = document.getElementById('radarAiDigestBox');
+      const timeEl = document.getElementById('radarAiDigestTime');
+      const bodyEl = document.getElementById('radarAiDigestBody');
+      const recalcBtn = document.getElementById('radarDigestRecalcBtn');
+      const canRecalc = (roleMode === 'exec' || roleMode === 'staff' || roleMode === 'approver');
+      activeDigestScope = String(scope || '');
+      syncDigestScopeOptions_(radarData.topics || []);
+      if (recalcBtn) recalcBtn.classList.toggle('d-none', !canRecalc);
+      box.classList.remove('d-none');
+      digestCollapsed = false;
+      bodyEl.classList.remove('d-none');
+      document.getElementById('radarDigestToggleBtn').textContent = '收合';
+      const scopeLabel = activeDigestScope || '全部議題';
+      const cacheTag = opts.fromCache ? '・快取' : '';
+      timeEl.textContent = (entry && entry.updated_at ? entry.updated_at : '') + cacheTag;
+      const cleanText = String((entry && entry.summary) || '').replace(/\*\*([^*]+)\*\*/g, '$1');
+      bodyEl.textContent = cleanText || `尚未產生「${scopeLabel}」的 AI 簡報${canRecalc ? '，可按右側「重算」。' : '，請參考下方新聞列表。'}`;
+    }
+    async function requestExecDigest_(scope, force) {
+      const targetScope = String(scope || '');
+      const mainBtn = document.getElementById('radarAiDigestBtn');
+      const recalcBtn = document.getElementById('radarDigestRecalcBtn');
+      const canRecalc = (roleMode === 'exec' || roleMode === 'staff' || roleMode === 'approver');
+      const allowForce = Boolean(force && canRecalc);
+
+      if (!allowForce) {
+        const hit = getCachedDigest_(targetScope);
+        if (hit) {
+          renderDigestCard_(targetScope, hit, { fromCache: true });
+          return;
+        }
+      }
+
+      const origMain = mainBtn ? mainBtn.textContent : '';
+      const origRecalc = recalcBtn ? recalcBtn.textContent : '';
+      if (mainBtn) { mainBtn.disabled = true; mainBtn.textContent = '整理中...'; }
+      if (recalcBtn) { recalcBtn.disabled = true; recalcBtn.textContent = '重算中...'; }
+
+      renderDigestCard_(targetScope, { summary: '正在彙整重點，請稍候...', updated_at: '' });
+      try {
+        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'generateExecAiDigest',
+            view_key: getActiveKey(),
+            keyword: targetScope,
+            force: allowForce
+          })
+        });
+        const json = await res.json();
+        if (!json.ok) {
+          renderDigestCard_(targetScope, { summary: `整理失敗：${json.message || '請稍後再試'}`, updated_at: '' });
+          return;
+        }
+        const entry = {
+          summary: String(json.summary || '目前尚無可整理的重點。').replace(/\*\*([^*]+)\*\*/g, '$1'),
+          updated_at: json.updated_at || ''
+        };
+        if (!json.cache_miss && json.summary) setCachedDigest_(targetScope, entry);
+        renderDigestCard_(targetScope, entry, { fromCache: Boolean(json.cached && !allowForce) });
+      } catch (err) {
+        renderDigestCard_(targetScope, { summary: `連線逾時或異常：${err.message || err}`, updated_at: '' });
+      } finally {
+        if (mainBtn) { mainBtn.disabled = false; mainBtn.textContent = origMain || 'AI 重點整理'; }
+        if (recalcBtn) { recalcBtn.disabled = false; recalcBtn.textContent = origRecalc || '重算'; }
+      }
+    }
     let lastHiddenUndo = null;
     let undoTimer = null;
 
@@ -363,12 +514,16 @@
 
       if (roleMode === 'exec') {
         badge.textContent = '首長';
-        notice.textContent = '預設重點看板；總覽預設時間最新';
+        notice.textContent = '預設總覽（時間最新）｜可切重點看板或趨勢雷達';
         radarTabBtn.classList.remove('d-none');
       } else if (roleMode === 'senior') {
         badge.textContent = seniorName || '高階長官';
-        notice.textContent = seniorRadarEnabled ? '趨勢雷達已開放參閱' : '可自選督導科室與跨裝置追蹤';
-        radarTabBtn.classList.toggle('d-none', !seniorRadarEnabled);
+        const uCnt = (userPrefs.units || []).length;
+        notice.textContent = seniorRadarEnabled
+          ? `全局總覽｜督導科室 ${uCnt} 科｜趨勢雷達已開放`
+          : `全局總覽｜督導科室 ${uCnt} 科`;
+        radarTabBtn.classList.remove('d-none');
+        radarTabBtn.classList.toggle('is-disabled-hint', !seniorRadarEnabled);
       } else if (isOfficeView) {
         badge.textContent = `${officeName}・總覽`;
         notice.textContent = '全局進度檢視（非本科案件隱藏內部草稿與退回紀錄）';
@@ -381,7 +536,7 @@
         activeMainTab = 'OVERVIEW';
       }
 
-      if (!isSeniorOrExec || forceOverviewMode) {
+      if (!isSeniorOrExec || forceOverviewMode || roleMode === 'exec') {
         activeMainTab = 'OVERVIEW';
       }
 
@@ -410,6 +565,7 @@
                 ${getProgressBadge(c)}
                 ${resolvedTag}
                 ${heatTag}
+                ${(roleMode === 'senior' && (userPrefs.units || []).some(u => (`${c.main_unit},${c.co_units}`).includes(u))) ? '<span class="badge rounded-pill" style="background:#EEF5FC;color:#4A6B82;border:1px solid #A8C6DC;">督導</span>' : ''}
                 <span class="small text-muted">${escapeHtml(c.main_unit || '')}</span>
                 <span class="meta-mono">${cid}</span>
               </div>
@@ -424,16 +580,29 @@
         </div>`;
     }
 
+    function syncScopeButtons() {
+      const uCnt = (userPrefs.units || []).length;
+      const mineBtn = document.getElementById('scopeMineBtn');
+      const allBtn = document.getElementById('scopeAllBtn');
+      const gearBtn = document.getElementById('myUnitsConfigBtn');
+      if (mineBtn) {
+        mineBtn.textContent = uCnt > 0 ? `督導科室 (${uCnt})` : '督導科室';
+        mineBtn.classList.toggle('active', onlyMyUnits);
+      }
+      if (allBtn) allBtn.classList.toggle('active', !onlyMyUnits);
+      if (gearBtn) gearBtn.textContent = uCnt > 0 ? `⚙ ${uCnt}科` : '⚙ 科室';
+    }
+
     function renderCasesSection() {
+      syncScopeButtons();
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-      const unitVal = document.getElementById('unitFilter').value || '';
       const myUnitsSet = new Set(userPrefs.units || []);
 
       const base = allCases.filter(c => {
         if (isNoAssignUnit(c.main_unit) && c.review_status === '已解決') return false;
         if (activeMainTab === 'FOCUS' && !isFocusCase(c)) return false;
-        if (unitVal && !(`${c.main_unit},${c.co_units}`).includes(unitVal)) return false;
-        if (roleMode === 'senior' && onlyMyUnits && myUnitsSet.size > 0) {
+        if (roleMode === 'senior' && onlyMyUnits) {
+          if (myUnitsSet.size === 0) return false;
           const hit = Array.from(myUnitsSet).some(u => (`${c.main_unit},${c.co_units}`).includes(u));
           if (!hit) return false;
         }
@@ -442,10 +611,16 @@
       });
 
       const sorted = sortList(base);
+      const cntEl = document.getElementById('caseTotalCount');
+      if (cntEl) cntEl.textContent = `共 ${sorted.length} 筆`;
       const box = document.getElementById('casesListBox');
-      box.innerHTML = sorted.length
-        ? sorted.map(c => renderCaseCard(c)).join('')
-        : '<div class="text-center py-5 text-muted small">目前沒有符合條件的案件。</div>';
+      if (!sorted.length) {
+        box.innerHTML = (roleMode === 'senior' && onlyMyUnits && myUnitsSet.size === 0)
+          ? '<div class="text-center py-5 text-muted small">尚未設定督導科室，請點上方「⚙ 科室」勾選。</div>'
+          : '<div class="text-center py-5 text-muted small">目前沒有符合條件的案件。</div>';
+      } else {
+        box.innerHTML = sorted.map(c => renderCaseCard(c)).join('');
+      }
 
       const trendRef = allCases
         .filter(c => isNoAssignUnit(c.main_unit) && c.review_status === '已解決')
@@ -488,19 +663,57 @@
         if (!c) return;
         document.getElementById('detailTitle').textContent = c.title || c.case_id;
         const revsHtml = (c.office_reviews || []).map(r => `<div class="border-bottom py-1"><strong>${escapeHtml(r.unit_code)}</strong>：${escapeHtml(ACTION_ZH[r.action] || r.action)} ${r.draft_text ? '｜' + escapeHtml(r.draft_text) : ''}</div>`).join('');
+        const isSeniorRole = (roleMode === 'senior');
+        const isSupervisedCase = isSeniorRole && (userPrefs.units || []).some(u => (`${c.main_unit},${c.co_units}`).includes(u));
+        const lightEmoji = c.light === '紅燈' ? '🔴' : (c.light === '黃燈' ? '🟡' : '🟢');
+        const coText = c.co_units ? `｜協辦 ${c.co_units}` : '';
+        const extraNote = (isSeniorRole && !isSupervisedCase) ? '\n（註：非本人督導科室，請幕僚／權責科確認）' : '';
+        const instructionTemplate = [
+          `【地政輿情交辦｜${lightEmoji} ${c.light}】${c.case_id}`,
+          `議題：${c.title || ''}`,
+          `權責：主辦 ${c.main_unit || '待確認'}${coText}`,
+          `重點：${c.summary_30 || '請檢視原文說明'}`,
+          `指示：請研擬說明口徑並回報處理進度。`,
+          c.url ? `連結：${c.url}` : ''
+        ].filter(Boolean).join('\n') + extraNote;
+
+        const previewBoxHtml = isSeniorRole ? `
+          <div class="v424-preview-box mt-3">
+            <label class="form-label fw-bold mb-1" style="color:#1F4158;font-size:0.86rem;">科室指示文字預覽（可微調後複製）</label>
+            <textarea id="detailInstructionText" class="form-control form-control-sm" rows="6" style="font-family:inherit;line-height:1.55;">${escapeHtml(instructionTemplate)}</textarea>
+            <div class="text-muted mt-1" style="font-size:0.78rem;">提醒：送出前可補上回覆期限（如：請今日 17:00 前回報）</div>
+          </div>` : '';
+
         document.getElementById('detailBody').innerHTML = `
           <div class="mb-2">${getLightBadge(c.light)} ${getProgressBadge(c)} <span class="meta-mono ms-1">${escapeHtml(c.case_id)}</span></div>
           <div class="mb-2"><strong>主辦：</strong>${escapeHtml(c.main_unit || '')} ${c.co_units ? '｜<strong>協辦：</strong>' + escapeHtml(c.co_units) : ''}</div>
           <div class="p-2 rounded bg-light mb-2">${escapeHtml(c.summary_30 || '')}</div>
-          <div class="mb-2" style="white-space:pre-wrap;max-height:260px;overflow-y:auto;">${escapeHtml(c.content || '')}</div>
+          <div class="mb-2" style="white-space:pre-wrap;max-height:220px;overflow-y:auto;">${escapeHtml(c.content || '')}</div>
           ${c.url ? `<div class="mb-2"><a href="${escapeHtml(c.url)}" target="_blank" rel="noopener">開啟原文連結</a></div>` : ''}
-          ${revsHtml ? `<div class="border-top pt-2 mt-2"><div class="fw-bold mb-1">進度紀錄</div>${revsHtml}</div>` : ''}`;
-        const leftAct = document.getElementById('detailRightActions');
-        leftAct.innerHTML = roleMode === 'exec'
-          ? `<button type="button" class="btn btn-outline-danger btn-sm" id="detailHideBtn">隱藏此案</button>`
-          : '';
-        const hBtn = document.getElementById('detailHideBtn');
-        if (hBtn) hBtn.addEventListener('click', () => { detailModal.hide(); hideExecCase(c.case_id); });
+          ${revsHtml ? `<div class="border-top pt-2 mt-2"><div class="fw-bold mb-1">進度紀錄</div>${revsHtml}</div>` : ''}
+          ${previewBoxHtml}`;
+
+        const rightAct = document.getElementById('detailRightActions');
+        if (roleMode === 'exec') {
+          rightAct.innerHTML = `<button type="button" class="btn btn-outline-danger btn-sm" id="detailHideBtn">隱藏此案</button>`;
+          const hBtn = document.getElementById('detailHideBtn');
+          if (hBtn) hBtn.addEventListener('click', () => { detailModal.hide(); hideExecCase(c.case_id); });
+        } else if (isSeniorRole) {
+          rightAct.innerHTML = `<button type="button" class="btn btn-sm fw-semibold" id="detailCopyInstBtn" style="background:#E3EEF6;border:1px solid #A8C6DC;color:#1F4158;">複製科室指示</button>`;
+          const cpBtn = document.getElementById('detailCopyInstBtn');
+          if (cpBtn) cpBtn.addEventListener('click', async () => {
+            const txt = document.getElementById('detailInstructionText')?.value || instructionTemplate;
+            try {
+              await navigator.clipboard.writeText(txt);
+              cpBtn.textContent = '✓ 已複製';
+              setTimeout(() => { cpBtn.textContent = '複製科室指示'; }, 1600);
+            } catch (e) {
+              document.getElementById('detailInstructionText')?.select();
+            }
+          });
+        } else {
+          rightAct.innerHTML = '';
+        }
         detailModal.show();
       }));
 
@@ -575,7 +788,13 @@
         const res = await fetch(`${window.WARROOM_CONFIG.GAS_API_URL}?action=listExecRadarData&view_key=${encodeURIComponent(key)}`);
         const json = await res.json();
         if (!json.ok) {
-          document.getElementById('radarFeedList').innerHTML = `<div class="alert alert-light border small">${escapeHtml(json.message || '目前尚未開放')}</div>`;
+          document.getElementById('radarActionRow').classList.add('d-none');
+          document.getElementById('editBubblesBtn').classList.add('d-none');
+          document.getElementById('shareRadarSwitchWrap').classList.add('d-none');
+          document.getElementById('radarBubbleBar').innerHTML = '';
+          document.getElementById('morningBriefCard').classList.add('d-none');
+          document.getElementById('radarAiDigestBox').classList.add('d-none');
+          document.getElementById('radarFeedList').innerHTML = `<div class="alert alert-light border small text-center py-4">${escapeHtml(json.message || '首長目前尚未開啟趨勢雷達分享')}</div>`;
           return;
         }
         radarData = json;
@@ -603,17 +822,28 @@
       document.getElementById('radarActionRow').classList.toggle('d-none', isReadOnly);
 
       const topics = radarData.topics || [];
+      const feedAll = radarData.feed || [];
+      const topicCounts = {};
+      feedAll.forEach(x => {
+        const k = String(x.keyword || '').trim();
+        if (k) topicCounts[k] = (topicCounts[k] || 0) + 1;
+      });
       const bar = document.getElementById('radarBubbleBar');
-      bar.innerHTML = `<button type="button" class="btn btn-sm ${!activeRadarTopic ? 'btn-primary' : 'btn-outline-secondary'} js-r-topic" data-kw="">全部</button>` +
-        topics.map(t => `<button type="button" class="btn btn-sm ${activeRadarTopic===t ? 'btn-primary' : 'btn-outline-secondary'} js-r-topic" data-kw="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join('');
+      bar.innerHTML = `<button type="button" class="btn btn-sm flex-shrink-0 ${!activeRadarTopic ? 'btn-primary' : 'btn-outline-secondary'} js-r-topic" data-kw="">全部 ${feedAll.length}</button>` +
+        topics.map(t => {
+          const cnt = topicCounts[t] || 0;
+          return `<button type="button" class="btn btn-sm flex-shrink-0 ${activeRadarTopic===t ? 'btn-primary' : 'btn-outline-secondary'} js-r-topic" data-kw="${escapeHtml(t)}">${escapeHtml(t)} ${cnt}</button>`;
+        }).join('');
       bar.querySelectorAll('.js-r-topic').forEach(b => b.addEventListener('click', () => { activeRadarTopic = b.dataset.kw; renderRadarUI(); }));
 
+      const stripMdBold = (s) => String(s || '').replace(/\*\*([^*]+)\*\*/g, '$1');
+      syncDigestScopeOptions_(topics);
       const mb = radarData.morning_brief;
       const mbCard = document.getElementById('morningBriefCard');
       if (mb && mb.summary) {
         mbCard.classList.remove('d-none');
         document.getElementById('morningBriefTime').textContent = mb.updated_at || '';
-        document.getElementById('morningBriefBody').textContent = mb.summary;
+        document.getElementById('morningBriefBody').textContent = stripMdBold(mb.summary);
       } else mbCard.classList.add('d-none');
 
       const items = (radarData.feed || []).filter(x => !activeRadarTopic || x.keyword === activeRadarTopic);
@@ -650,16 +880,8 @@
         activeSort = userPrefs.sort || 'TIME';
         allCases = Array.isArray(json.data) ? json.data : [];
 
-        const uSel = document.getElementById('unitFilter');
-        const curU = uSel.value;
-        uSel.innerHTML = '<option value="">全部科室／地所</option>' + ALL_OFFICES.map(u => `<option value="${u}">${u}</option>`).join('');
-        uSel.value = curU;
-
         document.querySelectorAll('#sortGroup button').forEach(b => {
-          const act = b.dataset.sort === activeSort;
-          b.classList.toggle('active', act);
-          b.classList.toggle('btn-primary', act);
-          b.classList.toggle('btn-outline-secondary', !act);
+          b.classList.toggle('active', b.dataset.sort === activeSort);
         });
 
         applyRoleChrome();
@@ -688,21 +910,19 @@
     document.querySelectorAll('#mainTabBar .btn').forEach(b => b.addEventListener('click', () => switchMainTab(b.dataset.tab)));
     document.querySelectorAll('#sortGroup button').forEach(b => b.addEventListener('click', async () => {
       activeSort = b.dataset.sort;
-      document.querySelectorAll('#sortGroup button').forEach(x => {
-        const act = x.dataset.sort === activeSort;
-        x.classList.toggle('active', act); x.classList.toggle('btn-primary', act); x.classList.toggle('btn-outline-secondary', !act);
-      });
+      document.querySelectorAll('#sortGroup button').forEach(x => x.classList.toggle('active', x.dataset.sort === activeSort));
       userPrefs.sort = activeSort;
       renderCasesSection();
       await savePrefsToCloud({ sort: activeSort });
     }));
     document.getElementById('searchInput').addEventListener('input', renderCasesSection);
-    document.getElementById('unitFilter').addEventListener('change', renderCasesSection);
 
-    document.getElementById('myUnitsToggleBtn').addEventListener('click', () => {
-      onlyMyUnits = !onlyMyUnits;
-      document.getElementById('myUnitsToggleBtn').classList.toggle('btn-primary', onlyMyUnits);
-      document.getElementById('myUnitsToggleBtn').classList.toggle('btn-outline-primary', !onlyMyUnits);
+    document.getElementById('scopeMineBtn').addEventListener('click', () => {
+      onlyMyUnits = true;
+      renderCasesSection();
+    });
+    document.getElementById('scopeAllBtn').addEventListener('click', () => {
+      onlyMyUnits = false;
       renderCasesSection();
     });
     document.getElementById('myUnitsConfigBtn').addEventListener('click', () => {
@@ -771,18 +991,21 @@
       const json = await res.json();
       if (json.ok) await fetchRadarData();
     });
-    document.getElementById('radarAiDigestBtn').addEventListener('click', async () => {
-      const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'generateExecAiDigest', view_key: getActiveKey(), keyword: activeRadarTopic, force: true })
-      });
-      const json = await res.json();
-      if (json.ok) {
-        const box = document.getElementById('radarAiDigestBox');
-        box.classList.remove('d-none');
-        document.getElementById('radarAiDigestTime').textContent = json.updated_at || '';
-        document.getElementById('radarAiDigestBody').textContent = json.summary || '';
-      }
+    document.getElementById('radarAiDigestBtn').addEventListener('click', () => {
+      const scope = activeRadarTopic || activeDigestScope || '';
+      requestExecDigest_(scope, false);
+    });
+    document.getElementById('radarDigestRecalcBtn').addEventListener('click', () => {
+      const scope = document.getElementById('radarDigestScopeSelect').value || activeRadarTopic || '';
+      requestExecDigest_(scope, true);
+    });
+    document.getElementById('radarDigestScopeSelect').addEventListener('change', (e) => {
+      requestExecDigest_(e.target.value || '', false);
+    });
+    document.getElementById('radarDigestToggleBtn').addEventListener('click', (e) => {
+      digestCollapsed = !digestCollapsed;
+      document.getElementById('radarAiDigestBody').classList.toggle('d-none', digestCollapsed);
+      e.currentTarget.textContent = digestCollapsed ? '展開' : '收合';
     });
 
     if ('serviceWorker' in navigator) {

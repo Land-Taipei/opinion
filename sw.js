@@ -1,7 +1,7 @@
-/* 臺北市政府地政局 智慧輿情戰情室 PWA Service Worker (v4.24)
+/* 臺北市政府地政局 智慧輿情戰情室 PWA Service Worker (v4.24.1)
  * 原則：僅快取本地靜態套件與圖示；HTML、config.js 與 GAS API 一律走網路優先（絕不快取機敏與即時資料）
  */
-const STATIC_CACHE = 'taipei-land-warroom-static-v4-24';
+const STATIC_CACHE = 'taipei-land-warroom-static-v4-24-1';
 const PRECACHE_ASSETS = [
   './vendor/bootstrap/bootstrap.min.css',
   './vendor/bootstrap/bootstrap.bundle.min.js'
@@ -46,12 +46,14 @@ self.addEventListener('fetch', (event) => {
             caches.open(STATIC_CACHE).then((c) => c.put(req, copy)).catch(() => {});
           }
           return res;
-        });
+        }).catch(() => cached || Response.error());
       })
     );
     return;
   }
 
-  // HTML 與 config.js 一律直連網路（確保更新與即時資料不被舊快取卡住）
-  event.respondWith(fetch(req));
+  // HTML 與 config.js 一律直連網路（確保更新與即時資料不被舊快取卡住），斷線時降級回傳快取或錯誤
+  event.respondWith(
+    fetch(req).catch(() => caches.match(req).then((cached) => cached || Response.error()))
+  );
 });
