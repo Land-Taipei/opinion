@@ -196,6 +196,7 @@
       </div>
       <div class="d-flex align-items-center gap-1 gap-md-2 flex-shrink-0">
         <button id="openSelfIntakeBtn" class="btn btn-primary btn-sm px-2">＋ <span class="d-none d-sm-inline">交辦補登</span><span class="d-sm-none">補登</span></button>
+        <a href="index.html?mode=overview" class="btn btn-outline-dark btn-sm px-2" title="全局部門總覽"><i data-ico="dashboard" data-ico-cls="wr-ico-only"></i><span class="d-none d-md-inline ms-1">全局部門總覽</span></a>
         <a id="openHelperCanvasBtn" href="https://share.gemini.google/RoROt3FiDy9z" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm px-2" title="AI 研析助手"><i data-ico="sparkles" data-ico-cls="wr-ico-only"></i><span class="d-none d-md-inline ms-1">AI 研析助手</span></a>
         <button id="openOfficeS2Btn" class="btn btn-outline-warning btn-sm px-2 d-none" title="專案追蹤詞"><i data-ico="target" data-ico-cls="wr-ico-only"></i><span class="d-none d-md-inline ms-1">專案追蹤詞</span></button>
         <a id="openOfficeS3Btn" href="errand.html" class="btn btn-outline-info btn-sm px-2 d-none" title="原始貼文牆（僅供瀏覽）"><i data-ico="clipboard" data-ico-cls="wr-ico-only"></i><span class="d-none d-md-inline ms-1">原始貼文牆</span></a>
@@ -222,6 +223,10 @@
 
     <div id="casesFilterWrap" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
       <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+        <div class="input-group input-group-sm" style="width:210px;">
+          <input type="text" id="officeSearchInput" class="form-control" placeholder="搜尋本科案號／標題..." />
+          <button type="button" class="btn btn-outline-secondary d-none" id="officeSearchClearBtn">&times;</button>
+        </div>
         <div class="pill-filter-group order-1" id="replyFilterGroup">
           <button type="button" class="btn btn-primary active" data-reply="ALL">全部狀態</button>
           <button type="button" class="btn btn-outline-primary" data-reply="PENDING"><i data-ico="clock" data-ico-cls="wr-ico-amber"></i>待回覆</button>
@@ -713,7 +718,14 @@
         document.getElementById('authOverlay').classList.add('d-none');
         currentOffice = json.office_name || '權責單位';
         allCases = Array.isArray(json.data) ? json.data : [];
-        mergeCandidates = Array.isArray(json.merge_candidates) ? json.merge_candidates : [];
+        const rawMc = Array.isArray(json.merge_candidates) ? json.merge_candidates : [];
+        // 未結案優先，已結案排下方
+        mergeCandidates = rawMc.slice().sort((a, b) => {
+          const ca = a.is_closed ? 1 : 0;
+          const cb = b.is_closed ? 1 : 0;
+          if (ca !== cb) return ca - cb;
+          return String(b.collected_at || '').localeCompare(String(a.collected_at || ''));
+        });
         document.getElementById('officeBadge').textContent = currentOffice;
         document.getElementById('lockedOfficeName').textContent = currentOffice;
         renderCards();
@@ -733,6 +745,8 @@
         const myReview = (c.reviews_by_unit && c.reviews_by_unit[currentOffice]) || null;
         if (replyFilter === 'PENDING' && myReview) return false;
         if (replyFilter === 'REPLIED' && !myReview) return false;
+        const q = (document.getElementById('officeSearchInput')?.value || '').trim().toLowerCase();
+        if (q && !(`${c.case_id} ${c.title} ${c.summary_30} ${c.content}`).toLowerCase().includes(q)) return false;
         return true;
       }).sort((a, b) => {
         const ra = lightRank[a.light] || 0, rb = lightRank[b.light] || 0;
@@ -778,6 +792,7 @@
               <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="badge rounded-pill px-2 py-1 ${getLightClass(c.light)}">${escapeHtml(c.light)}</span>
                 ${mediaBadge}${obsBadge}${selfBadge}${heatBadge}
+                ${flags.includes('[AI直派]') ? '<span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle">🤖 AI直派</span>' : ''}
                 <span class="badge ${isMain ? 'text-bg-primary' : 'text-bg-secondary'}">${isMain ? '主辦' : '協辦'}</span>
                 ${replyStatusBadge}
                 <span class="meta-mono">${cid}</span><span class="small text-muted">｜${escapeHtml(c.source_type)}</span>
@@ -824,7 +839,15 @@
                   <div class="row g-2 p-2 rounded border bg-light mb-1">
                     <div class="col-6 col-md-4"><label class="form-label small text-muted mb-1">建議燈號</label><select class="form-select form-select-sm js-light"><option value="">維持現狀</option><option value="紅燈">紅燈</option><option value="黃燈">黃燈</option><option value="綠燈">綠燈</option></select></div>
                     <div class="col-6 col-md-4"><label class="form-label small text-muted mb-1 js-transfer-label">建議改派主辦</label><select class="form-select form-select-sm js-transfer">${unitOptions.map(u => `<option value="${u}">${u || '不改派'}</option>`).join('')}</select></div>
-                    <div class="col-12 col-md-4"><label class="form-label small text-muted mb-1 js-merge-label">選擇併入本單位其他案件</label><select class="form-select form-select-sm js-merge-id"><option value="">-- 不併案 --</option>${mergeCandidates.filter(m => m.case_id !== c.case_id).map(m => `<option value="${escapeHtml(m.case_id)}">${m.review_status === '已結案' ? '[已結案] ' : ''}${escapeHtml(m.case_id)}｜${escapeHtml(String(m.title || '').slice(0, 22))}</option>`).join('')}</select></div>
+                    <div class="col-12 col-md-4"><label class="form-label small text-muted mb-1 js-merge-label">選擇併入本單位其他案件</label><select class="form-select form-select-sm js-merge-id"><option value="">-- 不併案 --</option>${mergeCandidates.filter(m => {
+                      if (m.case_id === c.case_id) return false;
+                      if (c.light !== '綠燈' && m.is_closed) return false;
+                      return true;
+                    }).map(m => {
+                      const lightTag = m.light === '紅燈' ? '🔴' : (m.light === '黃燈' ? '🟡' : '🟢');
+                      const closedTag = m.is_closed ? '[已結案] ' : '';
+                      return `<option value="${escapeHtml(m.case_id)}">${closedTag}${lightTag} ${escapeHtml(m.case_id)}｜${escapeHtml(String(m.title || '').slice(0, 22))}</option>`;
+                    }).join('')}</select></div>
                     <div class="col-12">
                       <label class="form-label small text-muted mb-1">建議增列協辦（可複選）</label>
                       <div class="d-flex flex-wrap gap-1 js-add-co-box">${addCoCandidates.map(u => `<span class="badge rounded-pill px-2 py-1 add-co-chip" data-unit="${u}">${u}</span>`).join('')}</div>
@@ -833,7 +856,12 @@
                 </div>
                 <div class="col-12"><label class="form-label small text-muted mb-1 js-draft-label">回覆內容／澄清要點</label><textarea class="form-control form-control-sm js-draft" rows="2" placeholder="填寫處理情形或回應要點..."></textarea></div>
                 <div class="col-12 col-md-8"><label class="form-label small text-muted mb-1 js-note-label">備註（選填）</label><input type="text" class="form-control form-control-sm js-note" /></div>
-                <div class="col-12 col-md-4 d-flex align-items-end justify-content-end gap-2">${hasPendingOffice ? `<button type="button" class="btn btn-outline-warning text-dark btn-sm js-clear-pending-office" data-id="${cid}">移除待確認地所</button>` : ''}<button type="button" class="btn btn-primary btn-sm js-submit-review" data-id="${cid}">${wrIcon("send")} 送出回報</button></div>
+                <div class="col-12 col-md-4 d-flex flex-wrap align-items-end justify-content-between justify-content-md-end gap-2">
+                  ${flags.includes('[AI直派]') ? `<button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none px-1 py-0 js-report-fp" data-id="${cid}" style="font-size:12.5px;">回報誤抓</button>` : ''}
+                  ${(isMain && c.light === '綠燈' && c.review_status === '已初審核可') ? `<button type="button" class="btn btn-outline-success btn-sm js-self-close-green" data-id="${cid}">自行結案</button>` : ''}
+                  ${hasPendingOffice ? `<button type="button" class="btn btn-outline-warning text-dark btn-sm js-clear-pending-office" data-id="${cid}">移除待確認地所</button>` : ''}
+                  <button type="button" class="btn btn-primary btn-sm js-submit-review" data-id="${cid}">${wrIcon("send")} 送出回報</button>
+                </div>
               </div>
             </div>
           </div>`;
@@ -903,6 +931,37 @@
       });
       document.querySelectorAll('.js-submit-review').forEach(btn => btn.addEventListener('click', () => submitOfficeReview(btn.dataset.id, btn)));
       document.querySelectorAll('.js-btn-view-imgs').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); openImageViewer(btn.dataset.ids); }));
+      document.querySelectorAll('.js-report-fp').forEach(btn => btn.addEventListener('click', async () => {
+        const cid = btn.dataset.id;
+        const reason = window.prompt('請簡述誤抓原因（選填，送出後將退回幕僚複核）：', '') ;
+        if (reason === null) return;
+        btn.disabled = true;
+        try {
+          const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+            method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'officeReportFalsePositive', office_key: getOfficeKey(), case_id: cid, reason: reason.trim() })
+          });
+          const json = await res.json();
+          if (!json.ok) { showToast(`回報失敗：${json.message}`, 'danger'); btn.disabled = false; return; }
+          showToast(json.message || '已退回幕僚待初審複核', 'success');
+          await fetchOfficeCases(false);
+        } catch (e) { showToast(`連線異常：${e.message}`, 'danger'); btn.disabled = false; }
+      }));
+      document.querySelectorAll('.js-self-close-green').forEach(btn => btn.addEventListener('click', async () => {
+        const cid = btn.dataset.id;
+        if (!window.confirm(`確定要將綠燈案件 ${cid} 自行結案嗎？`)) return;
+        btn.disabled = true;
+        try {
+          const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+            method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'officeCloseGreenCase', office_key: getOfficeKey(), case_id: cid, note: '綠燈主辦單位自行結案' })
+          });
+          const json = await res.json();
+          if (!json.ok) { showToast(`結案失敗：${json.message}`, 'danger'); btn.disabled = false; return; }
+          showToast(json.message || '已完成自行結案', 'success');
+          await fetchOfficeCases(false);
+        } catch (e) { showToast(`連線異常：${e.message}`, 'danger'); btn.disabled = false; }
+      }));
     }
 
     
@@ -1092,7 +1151,20 @@
         return;
       }
 
-      if (action === 'MERGE_SUGGESTION' && mergeId) note = (note ? note + '；' : '') + `建議併案:${mergeId}`;
+      if (action === 'MERGE_SUGGESTION' && mergeId) {
+        const orig = btnEl.textContent; btnEl.disabled = true; btnEl.textContent = '併案中...';
+        try {
+          const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+            method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'officeMergeCase', office_key: getOfficeKey(), sub_case_id: caseId, mother_case_id: mergeId, note: draftText || note })
+          });
+          const json = await res.json();
+          if (!json.ok) { showToast(`併案失敗：${json.message}`, 'danger'); btnEl.disabled = false; btnEl.textContent = orig; return; }
+          showToast(json.message || '已完成自主併案', 'success');
+          await fetchOfficeCases(false);
+          return;
+        } catch (err) { showToast(`連線異常：${err.message}`, 'danger'); btnEl.disabled = false; btnEl.textContent = orig; return; }
+      }
       const orig = btnEl.textContent; btnEl.disabled = true; btnEl.textContent = '送出中...';
       try {
         const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
@@ -1547,6 +1619,13 @@
       }
     });
 
+    const osInp = document.getElementById('officeSearchInput');
+    const osClr = document.getElementById('officeSearchClearBtn');
+    if (osInp) osInp.addEventListener('input', () => {
+      if (osClr) osClr.classList.toggle('d-none', !osInp.value.trim());
+      renderCards();
+    });
+    if (osClr) osClr.addEventListener('click', () => { osInp.value = ''; osClr.classList.add('d-none'); renderCards(); });
     initHelperCanvasLinks();
     fetchOfficeCases(false);
 

@@ -277,6 +277,7 @@
           <i data-ico="wrench" data-ico-cls="wr-ico-blue"></i><span class="d-none d-md-inline">幕僚初審與 AI 校正台</span><span class="d-md-none">幕僚初審台</span>
         </span>
         <span id="pendingCountBadge" class="badge rounded-pill text-bg-warning flex-shrink-0">待審 0</span>
+        <button id="autoDispatchToggleBtn" type="button" class="btn btn-sm py-0 px-2 rounded-pill flex-shrink-0 d-none" style="font-size:0.76rem; border:1px solid #C6DAE8; background:#FAF7F0; color:#4A4640;" title="點擊切換 AI 自動直派／人工把關">人工把關</button>
         <button id="urgentCrawlNavPill" type="button" class="btn btn-sm py-0 px-2 rounded-pill d-none flex-shrink-0" style="font-size:0.78rem; background:#EEF5FA; border:1px solid #B2CDE0; color:#1F4158;"><i data-ico="clock" data-ico-cls="wr-ico-amber"></i>搜尋中</button>
       </div>
 
@@ -394,7 +395,12 @@
           <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" id="batchSelectUnrepliedBtn">僅未回報</button>
           <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" id="batchSelectRedYellowBtn">紅黃燈</button>
         </div>
-        <span class="small text-muted d-none d-md-inline" id="batchSelectionHint">勾選案件即可產製 TaipeiON 通知</span>
+        <div class="d-flex align-items-center gap-1">
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 active js-trk-filter" data-trk="ALL">全部追蹤</button>
+            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 js-trk-filter" data-trk="AI_DIRECT">🤖 待幕僚複核（AI 直派）</button>
+            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-trk-filter" data-trk="FP_REPORTED">科回報誤抓</button>
+          </div>
+          <span class="small text-muted d-none d-md-inline" id="batchSelectionHint">勾選案件即可產製 TaipeiON 通知</span>
       </div>
     </div>
 
@@ -1108,7 +1114,10 @@
       'SET_OBSERVING': '列入觀察中',
       'CASE_RESOLVED': '核定結案',
       'STAFF_RETURNED': '退回修正',
-      'STAFF_OVERRIDE': '逕行修正核定'
+      'STAFF_OVERRIDE': '逕行修正核定',
+      'REPORT_FP': '科回報誤抓（退回複核）',
+      'OFFICE_SELF_CLOSE': '綠燈主辦自行結案',
+      'OFFICE_MERGE': '業務科自主併案'
     };
     const PAIN_POINT_RE = /(地政局|地政事務所|開發總隊|松山地政|古亭地政|建成地政|士林地政|中山地政|大安地政|檢舉|申訴|違規|紅單|蓋牌|詐騙|地面師|刁難|踢皮球)/;
 
@@ -1118,6 +1127,8 @@
     let currentRoleMode = 'staff';
     let hasAutoSwitchedApproverTab = false;
     let allSubFilter = 'ALL';
+    let trackingSubFilter = 'ALL';
+    let autoDispatchMode = false;
     let authFailCount = 0, cooldownTimer = null;
     let selectedBatchIds = new Set();
     let currentBatchMode = 'detail';
@@ -1753,7 +1764,9 @@
         flags.includes('[長官交辦]') ? '<span class="badge rounded-pill text-bg-warning">' + wrIcon('pin', 'wr-ico-blue') + ' 長官交辦</span>' : '',
         flags.includes('[科內交辦/待幕僚核]') ? '<span class="badge rounded-pill text-bg-info">' + wrIcon('building') + ' 單位補登</span>' : '',
         isClarifiedOfficial ? '<span class="badge rounded-pill text-bg-success">' + wrIcon('check', 'wr-ico-green') + ' 已澄清</span>' : '',
-        isExecShown ? '<span class="badge rounded-pill text-bg-dark">' + wrIcon('user-tie') + ' 已呈閱長官</span>' : ''
+        isExecShown ? '<span class="badge rounded-pill text-bg-dark">' + wrIcon('user-tie') + ' 已呈閱長官</span>' : '',
+        flags.includes('[AI直派]') ? '<span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle">🤖 AI直派</span>' : '',
+        flags.includes('[科回報誤抓]') ? '<span class="badge rounded-pill text-bg-danger">科回報誤抓</span>' : ''
       ].filter(Boolean).join(' ');
 
       const headerHtml = isEmbedded
@@ -1837,6 +1850,10 @@
       const matrixSummaryHtml = (c.review_status === '已解決') ? '' : matrix.summary;
       const execTag = flags.includes('[已呈閱長官]') ? `<span class="badge rounded-pill text-bg-dark">${wrIcon('user-tie')} 已呈長官</span>` : '';
       const returnedTag = flags.includes('[幕僚退回:') ? `<span class="badge rounded-pill text-bg-danger">↩️ 已退回修正</span>` : '';
+      const aiDirectTag = flags.includes('[AI直派]') ? `<span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle">🤖 AI直派</span>` : '';
+      const fpReportedTag = flags.includes('[科回報誤抓]') ? `<span class="badge rounded-pill text-bg-danger">科回報誤抓</span>` : '';
+      const autoClosedTag = flags.includes('[自動結案:滿3工作日]') ? `<span class="badge rounded-pill text-bg-light border text-muted">3日自動結案</span>` : '';
+      const selfClosedTag = flags.includes('[單位自結:') ? `<span class="badge rounded-pill text-bg-light border text-muted">單位自結</span>` : '';
       const overdueTag = buildOverdueBadge(c, matrix);
       const checkedAttr = selectedBatchIds.has(c.case_id) ? 'checked' : '';
       const chkHtml = withBatchCheckbox ? `<label class="batch-chk-wrap flex-shrink-0 js-batch-chk-wrap"><input type="checkbox" class="form-check-input js-batch-chk" value="${cid}" ${checkedAttr} /></label>` : '';
@@ -1849,7 +1866,7 @@
               <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                 <div class="d-flex align-items-center gap-1 flex-wrap">
                   <span class="badge rounded-pill px-2 py-1 ${getLightClass(c.light)}">${escapeHtml(c.light)}</span>
-                  ${parseMediaInquiryComments(c).isMedia ? `<span class="badge rounded-pill badge-media-urgent">${wrIcon('alert')} 媒體索授權</span>` : ''}${execTag}${resolvedDoneTag}${obsTag}${intakeTag}${pendingCloseTag}${returnedTag}${warnTag}${renderHeatBadge(c)}${matrixSummaryHtml}${overdueTag}
+                  ${parseMediaInquiryComments(c).isMedia ? `<span class="badge rounded-pill badge-media-urgent">${wrIcon('alert')} 媒體索授權</span>` : ''}${execTag}${resolvedDoneTag}${obsTag}${intakeTag}${aiDirectTag}${fpReportedTag}${autoClosedTag}${selfClosedTag}${pendingCloseTag}${returnedTag}${warnTag}${renderHeatBadge(c)}${matrixSummaryHtml}${overdueTag}
                 </div>
                 <span class="small text-muted flex-shrink-0 d-md-none" style="padding-top:2px;">${escapeHtml(formatShortTime(c.collected_at))}</span>
                 <span class="small text-muted flex-shrink-0 d-none d-md-inline" style="padding-top:2px;">${formatDatePair(c.published_at, c.collected_at)}</span>
@@ -2040,7 +2057,13 @@
         const withBatch = activeTab === '已初審核可';
         // 清理已不在清單內的勾選 ID
         if (withBatch) {
-          const mainList = list.filter(c => !isNoAssignUnit(c.main_unit));
+          const baseMainList = list.filter(c => !isNoAssignUnit(c.main_unit));
+          const mainList = baseMainList.filter(c => {
+            const f = String(c.flags || '');
+            if (trackingSubFilter === 'AI_DIRECT') return f.includes('[AI直派]');
+            if (trackingSubFilter === 'FP_REPORTED') return f.includes('[科回報誤抓]');
+            return true;
+          });
           const noiseList = list.filter(c => isNoAssignUnit(c.main_unit));
           const validIds = new Set(mainList.map(c => c.case_id));
           selectedBatchIds.forEach(id => { if (!validIds.has(id)) selectedBatchIds.delete(id); });
@@ -3164,6 +3187,8 @@
         document.getElementById('authError').classList.add('d-none');
         document.getElementById('authOverlay').classList.add('d-none');
         currentRoleMode = json.role_mode || 'staff';
+        autoDispatchMode = Boolean(json.auto_dispatch_mode);
+        syncAutoDispatchBtnUI();
         allCases = Array.isArray(json.data) ? json.data : [];
         const pendingCnt = allCases.filter(c => c.review_status === '待幕僚初審').length;
         document.getElementById('pendingCountBadge').textContent = `待審 ${pendingCnt}`;
@@ -3402,6 +3427,49 @@
       renderCards();
     }));
     document.getElementById('allSearchInput').addEventListener('input', renderCards);
+    function syncAutoDispatchBtnUI() {
+      const btn = document.getElementById('autoDispatchToggleBtn');
+      if (!btn) return;
+      btn.classList.remove('d-none');
+      if (autoDispatchMode) {
+        btn.textContent = '🤖 AI自動直派：開';
+        btn.style.background = '#E2F2E9';
+        btn.style.borderColor = '#98D1B1';
+        btn.style.color = '#145937';
+      } else {
+        btn.textContent = '人工把關：開';
+        btn.style.background = '#FAF7F0';
+        btn.style.borderColor = '#C6DAE8';
+        btn.style.color = '#4A4640';
+      }
+    }
+    document.getElementById('autoDispatchToggleBtn').addEventListener('click', async () => {
+      const nextVal = !autoDispatchMode;
+      const label = nextVal ? 'AI 自動直派（新進案件直接入庫派案）' : '人工把關（新進案件先留待幕僚初審）';
+      if (!window.confirm(`確定要切換為「${label}」嗎？`)) return;
+      const btn = document.getElementById('autoDispatchToggleBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'setAutoDispatchMode', staff_key: getAuthKey(), enabled: nextVal })
+        });
+        const json = await res.json();
+        if (!json.ok) { showToast(`切換失敗：${json.message}`, 'danger'); return; }
+        autoDispatchMode = Boolean(json.auto_dispatch_mode);
+        syncAutoDispatchBtnUI();
+        showToast(`已切換為${autoDispatchMode ? 'AI 自動直派' : '人工把關'}模式`, 'success');
+      } catch (e) {
+        showToast(`連線異常：${e.message}`, 'danger');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    document.querySelectorAll('.js-trk-filter').forEach(btn => btn.addEventListener('click', () => {
+      trackingSubFilter = btn.dataset.trk || 'ALL';
+      document.querySelectorAll('.js-trk-filter').forEach(b => b.classList.toggle('active', b.dataset.trk === trackingSubFilter));
+      renderCards();
+    }));
     initHelperCanvasLinks();
     fetchCases(false);
 
