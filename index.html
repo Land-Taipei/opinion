@@ -102,6 +102,15 @@
       .navbar-soft .btn-sm { font-size: 14px; }
     }
 
+    main.container { padding-bottom: 4.5rem !important; }
+    .v424-search-wrap { position:relative; }
+    .v424-search-wrap .form-control { padding-right: 2rem; }
+    .v424-search-clear { position:absolute; right:0.45rem; top:50%; transform:translateY(-50%); border:none; background:transparent; color:#8A837A; font-size:1.05rem; line-height:1; padding:0.15rem 0.35rem; cursor:pointer; border-radius:999px; }
+    .v424-search-clear:hover { background:#F0ECE4; color:#2F2E2C; }
+    .v424-back-top { position:fixed; right:1rem; bottom:calc(1.25rem + env(safe-area-inset-bottom, 0px)); z-index:1050; width:44px; height:44px; border-radius:999px; border:1px solid #C6DAE8; background:rgba(255,255,255,0.95); color:#1F4158; box-shadow:0 4px 14px rgba(31,65,88,0.16); display:flex; align-items:center; justify-content:center; cursor:pointer; opacity:0; pointer-events:none; transform:translateY(10px); transition:opacity 0.2s ease, transform 0.2s ease, bottom 0.2s ease; }
+    .v424-back-top.is-visible { opacity:1; pointer-events:auto; transform:translateY(0); }
+    .v424-back-top.is-lifted { bottom:calc(4.4rem + env(safe-area-inset-bottom, 0px)); }
+    .v424-back-top:hover { background:#EEF5FA; border-color:#9AC0DA; }
     @media (max-width: 480px) {
       .navbar-soft .btn-sm { padding:0.22rem 0.45rem; font-size:0.78rem; }
       .navbar-soft .fs-6 { font-size:0.95rem !important; }
@@ -165,7 +174,10 @@
         </div>
         <div class="row g-2 align-items-center">
           <div class="col-12 col-md-6">
-            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="搜尋標題、案號、科室..." />
+            <div class="v424-search-wrap">
+              <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="搜尋標題、案號、科室..." />
+              <button type="button" id="searchClearBtn" class="v424-search-clear d-none" title="清除搜尋" aria-label="清除搜尋">×</button>
+            </div>
           </div>
           <div class="col-12 col-md-6 d-flex flex-wrap justify-content-between justify-content-md-end align-items-center gap-2">
             <div class="d-flex gap-1" id="sortGroup">
@@ -191,7 +203,7 @@
 
       <div id="execHiddenBar" class="small text-muted mt-3 d-none">
         <span>已隱藏 <strong id="execHiddenCount">0</strong> 筆</span>
-        <button type="button" class="btn btn-link btn-sm p-0 ms-2 text-decoration-none" id="toggleExecHiddenViewBtn">檢視／復原</button>
+        <button type="button" class="btn btn-link btn-sm p-0 ms-2 text-decoration-none" id="toggleExecHiddenViewBtn">展開清單</button>
         <div id="execHiddenList" class="mt-2 d-none"></div>
       </div>
     </section>
@@ -250,6 +262,12 @@
     <span id="execUndoText">已從重點看板隱藏</span>
     <button type="button" class="btn btn-sm btn-warning py-0 px-2 fw-bold" id="execUndoBtn">復原</button>
   </div>
+
+  <button type="button" id="backToTopBtn" class="v424-back-top" title="回到頂端" aria-label="回到頂端">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="18 15 12 9 6 15"></polyline>
+    </svg>
+  </button>
 
   <div class="modal fade" id="detailModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -771,7 +789,10 @@
               ${showStar ? `<button type="button" class="v424-star-btn js-star-btn" data-id="${cid}" title="追蹤">${isStarred ? '★' : '☆'}</button>` : ''}
             </div>
           </div>
-          ${showExecHide ? `<div class="d-flex justify-content-end mt-2"><button type="button" class="v424-exec-hide-btn js-hide-btn" data-id="${cid}">隱藏</button></div>` : ''}
+          <div class="d-flex justify-content-between align-items-center gap-2 mt-2">
+            <span class="meta-mono">${escapeHtml((c.collected_at || c.published_at || '').slice(5, 16))}</span>
+            ${showExecHide ? `<button type="button" class="v424-exec-hide-btn js-hide-btn" data-id="${cid}">隱藏</button>` : '<span></span>'}
+          </div>
         </div>`;
     }
 
@@ -854,19 +875,30 @@
 
       const hiddenBar = document.getElementById('execHiddenBar');
       if (roleMode === 'exec') {
-        const hIds = Object.keys(userPrefs.hidden || {}).filter(id => isExecHidden(id));
-        hiddenBar.classList.toggle('d-none', hIds.length === 0);
-        document.getElementById('execHiddenCount').textContent = hIds.length;
+        const hItems = Object.keys(userPrefs.hidden || {})
+          .filter(id => isExecHidden(id))
+          .map(id => ({ id, obj: allCases.find(x => x.case_id === id), entry: userPrefs.hidden[id] || {} }))
+          .filter(x => Boolean(x.obj))
+          .sort((a, b) => {
+            const ha = parseMs(a.entry.at), hb = parseMs(b.entry.at);
+            if (hb !== ha) return hb - ha;
+            return parseMs(b.obj.collected_at) - parseMs(a.obj.collected_at);
+          });
+        hiddenBar.classList.toggle('d-none', hItems.length === 0);
+        document.getElementById('execHiddenCount').textContent = hItems.length;
+        const toggleBtn = document.getElementById('toggleExecHiddenViewBtn');
+        if (toggleBtn) toggleBtn.textContent = showExecHiddenList ? '收合清單' : '展開清單';
         const hl = document.getElementById('execHiddenList');
         hl.classList.toggle('d-none', !showExecHiddenList);
         if (showExecHiddenList) {
-          hl.innerHTML = hIds.map(id => {
-            const obj = allCases.find(x => x.case_id === id);
-            return `<div class="d-flex justify-content-between align-items-center border rounded bg-white px-2 py-1 mb-1">
-              <span class="text-truncate">${escapeHtml(obj ? obj.title : id)}</span>
-              <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 js-restore-hidden" data-id="${escapeHtml(id)}">復原</button>
-            </div>`;
-          }).join('');
+          hl.innerHTML = hItems.map(({ id, obj }) => `
+            <div class="d-flex justify-content-between align-items-center gap-2 border rounded bg-white px-2 py-1 mb-1">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                ${getLightBadge(obj.light)}
+                <span class="text-truncate">${escapeHtml(obj.title || id)}</span>
+              </div>
+              <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 flex-shrink-0 js-restore-hidden" data-id="${escapeHtml(id)}">復原</button>
+            </div>`).join('');
         }
       } else {
         hiddenBar.classList.add('d-none');
@@ -1080,8 +1112,12 @@
       const undoBar = document.getElementById('execUndoBar');
       document.getElementById('execUndoText').textContent = labelText || (cids.length > 1 ? `已隱藏 ${cids.length} 筆案件` : `已隱藏案件`);
       undoBar.classList.remove('d-none');
+      document.getElementById('backToTopBtn')?.classList.add('is-lifted');
       if (undoTimer) clearTimeout(undoTimer);
-      undoTimer = setTimeout(() => undoBar.classList.add('d-none'), 5500);
+      undoTimer = setTimeout(() => {
+        undoBar.classList.add('d-none');
+        document.getElementById('backToTopBtn')?.classList.remove('is-lifted');
+      }, 5500);
       scheduleSaveHidden_();
     }
     function hideExecCase(cid) {
@@ -1101,6 +1137,7 @@
 
     function switchMainTab(tab) {
       activeMainTab = tab;
+      activeLightFilter = '';
       document.querySelectorAll('#mainTabBar .btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       const isRadar = (tab === 'RADAR');
       document.getElementById('casesSection').classList.toggle('d-none', isRadar);
@@ -1254,6 +1291,12 @@
       localStorage.setItem(KEY_STORE, v);
       fetchCases(true);
     });
+    document.getElementById('keyInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('authSubmitBtn').click();
+      }
+    });
     document.getElementById('togglePwBtn').addEventListener('click', () => {
       const inp = document.getElementById('keyInput');
       inp.type = inp.type === 'password' ? 'text' : 'password';
@@ -1262,9 +1305,19 @@
       [KEY_STORE, OFFICE_KEY_STORE, STAFF_KEY_STORE].forEach(k => localStorage.removeItem(k));
       location.reload();
     });
-    document.getElementById('refreshBtn').addEventListener('click', () => {
-      if (activeMainTab === 'RADAR') fetchRadarData();
-      else fetchCases(false);
+    document.getElementById('refreshBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('refreshBtn');
+      if (btn.disabled) return;
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '更新中…';
+      try {
+        if (activeMainTab === 'RADAR') await fetchRadarData();
+        else await fetchCases(false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig || '刷新';
+      }
     });
     document.querySelectorAll('#mainTabBar .btn').forEach(b => b.addEventListener('click', () => switchMainTab(b.dataset.tab)));
     document.querySelectorAll('#sortGroup button').forEach(b => b.addEventListener('click', async () => {
@@ -1274,7 +1327,20 @@
       renderCasesSection();
       await savePrefsToCloud({ sort: activeSort });
     }));
-    document.getElementById('searchInput').addEventListener('input', renderCasesSection);
+    const searchInputEl = document.getElementById('searchInput');
+    const searchClearEl = document.getElementById('searchClearBtn');
+    const syncSearchClear = () => {
+      if (searchClearEl) searchClearEl.classList.toggle('d-none', !searchInputEl.value);
+    };
+    searchInputEl.addEventListener('input', () => { syncSearchClear(); renderCasesSection(); });
+    if (searchClearEl) {
+      searchClearEl.addEventListener('click', () => {
+        searchInputEl.value = '';
+        syncSearchClear();
+        renderCasesSection();
+        searchInputEl.focus();
+      });
+    }
     document.querySelectorAll('#lightFilterBar .v424-light-pill').forEach(btn => btn.addEventListener('click', () => {
       activeLightFilter = (activeLightFilter === btn.dataset.light) ? '' : btn.dataset.light;
       renderCasesSection();
@@ -1317,7 +1383,7 @@
         else delete userPrefs.hidden[cid];
       });
       lastHiddenUndo = null;
-      document.getElementById('execUndoBar').classList.add('d-none');
+      document.getElementById('execUndoBar').classList.add('d-none'); document.getElementById('backToTopBtn')?.classList.remove('is-lifted');
       renderCasesSection();
       scheduleSaveHidden_();
     });
@@ -1388,6 +1454,25 @@
       document.getElementById('radarAiDigestBody').classList.toggle('d-none', digestCollapsed);
       e.currentTarget.textContent = digestCollapsed ? '展開' : '收合';
     });
+
+    const backToTopBtn = document.getElementById('backToTopBtn');
+    const mainTabBarEl = document.getElementById('mainTabBar');
+    if (backToTopBtn) {
+      backToTopBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      if ('IntersectionObserver' in window && mainTabBarEl) {
+        const obs = new IntersectionObserver((entries) => {
+          const visible = entries[0] && entries[0].isIntersecting;
+          backToTopBtn.classList.toggle('is-visible', !visible);
+        }, { rootMargin: '-58px 0px 0px 0px', threshold: 0 });
+        obs.observe(mainTabBarEl);
+      } else {
+        window.addEventListener('scroll', () => {
+          backToTopBtn.classList.toggle('is-visible', window.scrollY > 140);
+        }, { passive: true });
+      }
+    }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
