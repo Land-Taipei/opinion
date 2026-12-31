@@ -270,6 +270,38 @@
       return Number(n).toLocaleString('en-US');
     }
 
+    function safeSlice(str, maxLen) {
+      return Array.from(String(str ?? '')).slice(0, maxLen).join('');
+    }
+    function sanitizeUtf16(str) {
+      const raw = str == null ? '' : String(str);
+      if (typeof raw.toWellFormed === 'function') return raw.toWellFormed();
+      let out = '';
+      for (let i = 0; i < raw.length; i++) {
+        const code = raw.charCodeAt(i);
+        if (code >= 0xD800 && code <= 0xDBFF) {
+          const next = i + 1 < raw.length ? raw.charCodeAt(i + 1) : 0;
+          if (next >= 0xDC00 && next <= 0xDFFF) {
+            out += raw[i] + raw[i + 1];
+            i++;
+          } else {
+            out += '�';
+          }
+        } else if (code >= 0xDC00 && code <= 0xDFFF) {
+          out += '�';
+        } else {
+          out += raw[i];
+        }
+      }
+      return out;
+    }
+    function safeEncodeURIComponent(value) {
+      try {
+        return encodeURIComponent(sanitizeUtf16(value));
+      } catch (e) {
+        return '';
+      }
+    }
     function escapeHtml(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
     function showToast(msg, type='success') {
       const id = 't_' + Date.now();
@@ -388,7 +420,7 @@
         if (k.exclude_kw) advParts.push(`排除:${k.exclude_kw}`);
         if (k.min_likes !== '' && k.min_likes !== undefined) advParts.push(`讚≥${k.min_likes}`);
         if (k.max_posts !== '' && k.max_posts !== undefined) advParts.push(`上限${k.max_posts}`);
-        if (k.extra_rule) advParts.push(`規則:${k.extra_rule.slice(0, 14)}${k.extra_rule.length > 14 ? '…' : ''}`);
+        if (k.extra_rule) { const erChars = Array.from(String(k.extra_rule)); advParts.push(`規則:${erChars.slice(0, 14).join('')}${erChars.length > 14 ? '…' : ''}`); }
         const advHtml = advParts.length ? `<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size:0.75em;" title="${escapeHtml(advParts.join('｜'))}">${escapeHtml(advParts.join(' · '))}</span>` : '';
         return `
         <span class="badge rounded-pill text-bg-light border text-dark py-2 px-3 d-inline-flex align-items-center flex-wrap gap-2">
@@ -456,7 +488,7 @@
       const targetPage = isStaff ? 'staff.html' : 'review.html';
 
       box.innerHTML = list.map(f => {
-        const prefillUrl = `${targetPage}?prefill_title=${encodeURIComponent(f.title || f.content.slice(0, 30))}&prefill_content=${encodeURIComponent(f.content)}&prefill_url=${encodeURIComponent(f.url)}&prefill_light=${encodeURIComponent('黃燈')}`;
+        const prefillUrl = `${targetPage}?prefill_title=${safeEncodeURIComponent(f.title || safeSlice(f.content, 30))}&prefill_content=${safeEncodeURIComponent(f.content)}&prefill_url=${safeEncodeURIComponent(f.url)}&prefill_light=${safeEncodeURIComponent('黃燈')}`;
         const st = detectFeedSortTag(f);
         const sortBadge = st === 'TOP'
           ? `<span class="badge rounded-pill sort-pill-top">${wrIcon('flame', 'wr-ico-red')} 熱門 TOP</span>`
