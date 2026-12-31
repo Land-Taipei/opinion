@@ -167,8 +167,8 @@
         </div>
         <div class="modal-body pt-2 small" id="detailBody"></div>
         <div class="modal-footer border-top-0 d-flex justify-content-between">
-          <div id="detailLeftActions"></div>
           <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">關閉</button>
+          <div id="detailRightActions"></div>
         </div>
       </div>
     </div>
@@ -218,6 +218,28 @@
     const OFFICE_KEY_STORE = 'WARROOM_OFFICE_KEY';
     const STAFF_KEY_STORE = 'WARROOM_STAFF_KEY';
     const ALL_OFFICES = ['測繪科','登記科','地價科','交易科','地用科','開發科','開發總隊','松山地政','古亭地政','建成地政','士林地政','中山地政','大安地政'];
+    const ACTION_ZH = {
+      'ACK_DRAFT': '認領／待辦中',
+      'SUBMITTED_FOR_APPROVAL': '陳核中',
+      'APPROVED_BY_BOSS': '已奉核',
+      'CLARIFIED': '擬澄清',
+      'NO_ACTION_SUGGESTION': '建議免辦',
+      'OBSERVING': '建議列入觀察',
+      'TRANSFER_SUGGESTION': '建議改派主辦',
+      'MERGE_SUGGESTION': '建議併案',
+      'STAFF_APPROVE': '核可派案',
+      'STAFF_UPDATE': '更新分派調整',
+      'ESCALATE_SPOKESPERSON': '轉呈發言人裁示',
+      'SPOKESPERSON_RETURN': '發言人裁示續辦',
+      'CONFIRM_CLARIFIED': '正式標記已澄清',
+      'SET_OBSERVING': '列入觀察中',
+      'CASE_RESOLVED': '核定結案',
+      'STAFF_RETURNED': '退回修正',
+      'STAFF_OVERRIDE': '逕行修正核定',
+      'REPORT_FP': '科回報誤抓（退回複核）',
+      'OFFICE_SELF_CLOSE': '綠燈主辦自行結案',
+      'OFFICE_MERGE': '業務科自主併案'
+    };
     const urlParams = new URLSearchParams(location.search);
     const forceOverviewMode = urlParams.get('mode') === 'overview';
 
@@ -396,9 +418,9 @@
             </div>
             <div class="d-flex align-items-center gap-1 flex-shrink-0">
               ${showStar ? `<button type="button" class="v424-star-btn js-star-btn" data-id="${cid}" title="追蹤">${isStarred ? '★' : '☆'}</button>` : ''}
-              ${showExecHide ? `<button type="button" class="v424-exec-hide-btn js-hide-btn" data-id="${cid}">隱藏</button>` : ''}
             </div>
           </div>
+          ${showExecHide ? `<div class="d-flex justify-content-end mt-2"><button type="button" class="v424-exec-hide-btn js-hide-btn" data-id="${cid}">隱藏</button></div>` : ''}
         </div>`;
     }
 
@@ -465,7 +487,7 @@
         const c = allCases.find(x => x.case_id === el.dataset.id);
         if (!c) return;
         document.getElementById('detailTitle').textContent = c.title || c.case_id;
-        const revsHtml = (c.office_reviews || []).map(r => `<div class="border-bottom py-1"><strong>${escapeHtml(r.unit_code)}</strong>：${escapeHtml(r.action)} ${r.draft_text ? '｜' + escapeHtml(r.draft_text) : ''}</div>`).join('');
+        const revsHtml = (c.office_reviews || []).map(r => `<div class="border-bottom py-1"><strong>${escapeHtml(r.unit_code)}</strong>：${escapeHtml(ACTION_ZH[r.action] || r.action)} ${r.draft_text ? '｜' + escapeHtml(r.draft_text) : ''}</div>`).join('');
         document.getElementById('detailBody').innerHTML = `
           <div class="mb-2">${getLightBadge(c.light)} ${getProgressBadge(c)} <span class="meta-mono ms-1">${escapeHtml(c.case_id)}</span></div>
           <div class="mb-2"><strong>主辦：</strong>${escapeHtml(c.main_unit || '')} ${c.co_units ? '｜<strong>協辦：</strong>' + escapeHtml(c.co_units) : ''}</div>
@@ -473,7 +495,7 @@
           <div class="mb-2" style="white-space:pre-wrap;max-height:260px;overflow-y:auto;">${escapeHtml(c.content || '')}</div>
           ${c.url ? `<div class="mb-2"><a href="${escapeHtml(c.url)}" target="_blank" rel="noopener">開啟原文連結</a></div>` : ''}
           ${revsHtml ? `<div class="border-top pt-2 mt-2"><div class="fw-bold mb-1">進度紀錄</div>${revsHtml}</div>` : ''}`;
-        const leftAct = document.getElementById('detailLeftActions');
+        const leftAct = document.getElementById('detailRightActions');
         leftAct.innerHTML = roleMode === 'exec'
           ? `<button type="button" class="btn btn-outline-danger btn-sm" id="detailHideBtn">隱藏此案</button>`
           : '';
