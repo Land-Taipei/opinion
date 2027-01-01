@@ -1,7 +1,7 @@
-# TECH_MAP.yaml — 臺北市政府地政局「智慧輿情戰情室 V1.0」技術索引（v4.24 最終零缺漏定案版）
+# TECH_MAP.yaml — 臺北市政府地政局「智慧輿情戰情室 V1.0」技術索引（v4.24 全實碼分段驗收定案版）
 meta:
   project: "taipei-land-warroom"
-  version: "V1.0 (v4.24_9 index / v4.24_3 router / v4.24 apify-exec)"
+  version: "V1.0 (v4.24_9 index / v4.24_1 staff / v4.24 config / v4.24_3 router / v4.24 apify-exec)"
   updated_at: "2027-01-01"
   ssot_companion: "PROJECT_BRAIN.md"
   history_archive: "HISTORY.md"
@@ -13,14 +13,14 @@ meta:
 
 frontend_files:
   config.js:
-    version: "v4.17 (待補入『其他』方案 A)"
+    version: "v4.24 (已對齊實碼)"
     global_var: "window.WARROOM_CONFIG"
     fields:
       - "GAS_API_URL"
       - "HELPER_CANVAS_URL (外掛三合一前置研析小幫手)"
       - "CORE_UNITS (7 科隊)"
       - "LAND_OFFICES (6 地所 + 待確認地所)"
-      - "MAIN_UNITS (13 單位 + 免派案（趨勢參考）；規劃人工派案擴充『其他』)"
+      - "MAIN_UNITS (13 單位 + 免派案（趨勢參考） + 幕僚人工例外『其他』)"
       - "SOURCE_TYPES (10 項)"
 
   icons.js:
@@ -30,7 +30,7 @@ frontend_files:
     local_storage_keys: ["WARROOM_FONT_SCALE"] # 0=標準, 1=A+(+1.5px), 2=A++(+3px)，跨分頁同步
 
   index.html:
-    version: "v4.24_9 (已對齊實碼)"
+    version: "v4.24_9 (已對齊實碼，1,547 行)"
     role: "統一登入入口與長官／總覽戰情室（支援首長／副首長與核稿／一般總覽／業務科總覽）"
     features:
       - "精簡登入頁（支援 Enter 鍵送出與『驗證中…』防連點）與六級角色自動分流"
@@ -46,18 +46,24 @@ frontend_files:
     session_storage_keys: ["WARROOM_EXEC_DIGEST_CACHE_V1"]
 
   staff.html:
-    version: "v4.22g (已對齊實碼；待補入『其他』方案 A)"
-    role: "幕僚初審與 AI 校正台（AI 自動直派開關、交辦讀圖預填、急爬紀錄、新聞稿雙軌曝光與誤抓排除、三哨兵詞庫與業務科臨時授權）"
+    version: "v4.24_1 (分段驗收完成，4,131 行)"
+    role: "幕僚初審與 AI 校正台（AI 自動直派開關、人工派案『其他』方案 A、交辦讀圖預填、急爬紀錄、新聞稿雙軌曝光與誤抓排除、三哨兵詞庫與業務科臨時授權）"
+    local_storage_keys: ["WARROOM_VIEW_KEY", "WARROOM_STAFF_KEY", "WARROOM_OFFICE_KEY"]
+    scheme_a_other_unit: "parseOtherUnit / buildOtherUnitValue / .js-main-other-input / .js-co-other-input / #asMainOtherInput（僅幕僚人工派案，組裝為 其他（XXX） 或 其他）"
+    csv_encoding: "downloadCsvWithBom (UTF-16LE BOM + Tab) / readCsvFileSmart (UTF-16LE/BE/UTF-8/Big5)"
     api_actions:
-      read: ["listCases", "listPressReleases", "listUrgentCrawlLogs", "getSentinelHubData", "getImage"]
-      write: ["reviewCase", "mergeCase", "unmergeCase", "run_ingest_now", "trigger_temp_keyword_crawl", "setAutoDispatchMode", "removePressExposure", "updatePressReleaseStatus", "createPressRelease", "scanPressCoverageNow", "parseAssignmentImage", "saveTempKeywords", "saveBroadWarnKeywords", "saveTargetKeywords", "saveCoreKeywords", "saveOfficeSentinelAuth"]
+      read: ["listCases", "listPressReleases", "listUrgentCrawlLogs", "getSentinelHubData"]
+      write: ["reviewCase", "mergeCase", "unmergeCase", "run_ingest_now", "trigger_temp_keyword_crawl", "setAutoDispatchMode", "removePressExposure", "updatePressReleaseStatus", "createPressRelease", "scanPressCoverageNow", "parseAssignmentImage", "getImage", "createAssignmentCase", "saveTempKeywords", "saveBroadWarnKeywords", "saveTargetKeywords", "saveCoreKeywords", "saveOfficeSentinelAuth"]
+    native_dialog_debt: "window.confirm 殘留於解除併案、新聞稿誤抓刪除、監測詞管理與切換 AI 自動直派（無 alert/prompt）"
 
   review.html:
-    version: "v4.22g (已對齊實碼)"
+    version: "v4.22g (分段驗收完成，1,639 行)"
     role: "權責單位初審與回覆台（輿情派案、本科新聞稿曝光追蹤、交辦補登與讀圖預填、AI 直派回報誤抓、綠燈主辦自結、本科自主併案、業務科臨時 2/3 號授權）"
+    local_storage_keys: ["WARROOM_OFFICE_KEY", "WARROOM_VIEW_KEY", "WARROOM_STAFF_KEY"]
     api_actions:
-      read: ["listOfficeCases", "listPressReleases", "getOfficeSentinelAccess", "getSentinelHubData", "getImage"]
-      write: ["submitOfficeReview", "createAssignmentCase", "officeMergeCase", "officeReportFalsePositive", "officeCloseGreenCase", "saveTempKeywords", "parseAssignmentImage"]
+      read: ["listOfficeCases", "listPressReleases", "getOfficeSentinelAccess", "getSentinelHubData"]
+      write: ["submitOfficeReview", "createAssignmentCase", "officeMergeCase", "officeReportFalsePositive", "officeCloseGreenCase", "saveTempKeywords", "parseAssignmentImage", "getImage"]
+    native_dialog_debt: "window.prompt (L930 回報誤抓原因)、window.confirm (L944 綠燈自行結案)（無 alert）"
 
   errand.html:
     version: "v4.24_1 (已對齊實碼)"
@@ -85,18 +91,18 @@ gas_backend_files:
     exported_functions: ["getProp_", "verifyBotToken_", "verifyReadKey_", "formatTaipeiTime_", "generateCaseId_", "computeHash_", "isWorkingHours_", "getMetaValue_", "setMetaValue_", "isDryRunMode_", "loadKeywordsAndWhitelist_", "jsonResponse_"]
 
   03_GeminiAndCalibration.gs:
-    version: "v4.22k (已對齊實碼)"
-    role: "AI 動態校正、Gemini 三金鑰池（PRIMARY/URGENT/AUX）與模型降級鏈（gemini-3.8-flash -> 3.5-flash-lite，冷卻 600s）、10 天同案比對、雙保險 OCR、新聞稿專搜防誤判"
+    version: "v4.22k (分段驗收完成，1,543 行，37 函式)"
+    role: "AI 動態校正、Gemini 三金鑰池（MAIN/URGENT/AUX）與模型降級鏈（gemini-3.8-flash -> 3.5-flash-lite，冷卻 600s）、10 天同案比對、雙保險 OCR、新聞稿專搜防誤判（passesPressRelevanceGuard_）與自動補審（單輪 5 筆）"
     exported_functions: ["checkGeminiKeyPoolStatus", "retryFallbackAiCases"]
 
   04_IngestPipeline.gs:
-    version: "v4.24 (已對齊實碼)"
-    role: "統一入庫核心管線、每日 Word、LINE Webhook/.txt、Muse 拉取、官網新聞稿專搜與排除黑名單、平假日 LINE 戰報、綠燈 3 工作日自動結案（對接假日日曆）"
+    version: "v4.24 (分段驗收完成，4,306 行，91 函式)"
+    role: "統一入庫核心管線（含 AUTO_DISPATCH_MODE 與 isAiFallback 守門）、每日 Word、LINE Webhook/.txt（3 天窗）、Muse 拉取與 UPDATE_MEDIA 升紅燈、官網新聞稿專搜與排除黑名單、平假日 LINE 戰報、綠燈 3 工作日自動結案（72 工作小時＋fail_safe）"
     exported_functions: ["ingestDailyWordDocs", "ingestTvBackupTxt", "pullMuseStagingAndCheckHeartbeat", "ingestOfficialPressReleases", "scanActivePressReleasesCoverage_", "backfillPressCoverageMatches", "pushMorningCrawlSummary", "pushNoonCrawlSummary", "pushEveningCrawlSummary", "pushWeekendMorningSummary", "pushWeekendEveningSummary", "autoResolveExpiredGreenCases"]
 
   04b_CaseMerge.gs:
     version: "v4.22h (已對齊實碼)"
-    role: "48 小時自動併案、扁平化併案與收養（resolveRootMotherId_）、解除併案、母案媒體數重算"
+    role: "48 小時自動併案、扁平化併案與收養（resolveRootMotherId_）、解除併案（handleMergeCaseApi_ / handleUnmergeCaseApi_）、母案媒體數重算"
     exported_functions: ["repairCascadingMerges"]
 
   04c_CrawlerTriggers.gs:
@@ -110,13 +116,14 @@ gas_backend_files:
     private_helpers: ["handleGet2ATargets_", "handlePushStagingInbox_"]
 
   05_WebAppRouter.gs:
-    version: "v4.24_3 (已對齊實碼)"
-    role: "Web App GET/POST 路由入口、六級通行碼驗證、四哨兵與趨勢雷達 API、長官雲端記憶、業務科自助閉環、14 支排程安裝"
+    version: "v4.24_3 (分段驗收完成，4,304 行，93 函式)"
+    role: "Web App GET/POST 路由入口、六級通行碼驗證與方案 A 遮罩、四哨兵與趨勢雷達 API、長官雲端記憶、業務科自助閉環、14 支排程安裝"
     endpoints:
       doGet: ["listCases", "listOfficeCases", "listPressReleases", "listUrgentCrawlLogs", "getSentinelHubData", "getOfficeSentinelAccess", "listErrandData", "listExecRadarData"]
       doPost: ["LINE Webhook", "ingest_batch", "get_engine_config", "get_2a_targets", "push_staging_inbox", "push_exec_raw_feed", "report_urgent_crawl_result", "getImage", "reviewCase", "mergeCase", "unmergeCase", "run_ingest_now", "trigger_temp_keyword_crawl", "submitOfficeReview", "createAssignmentCase", "parseAssignmentImage", "officeReportFalsePositive", "officeCloseGreenCase", "officeMergeCase", "createPressRelease", "updatePressReleaseStatus", "scanPressCoverageNow", "removePressExposure", "saveTempKeywords", "saveTargetKeywords", "saveBroadWarnKeywords", "saveCoreKeywords", "saveOfficeSentinelAuth", "saveErrandKeywords", "clearErrandFeed", "saveExecTopics", "execSearchTopicNow", "generateExecAiDigest", "execCreateStaffCase", "hideExecRadarItem", "saveUserPrefs", "setAutoDispatchMode", "setSeniorRadarEnabled"]
     triggers:
       - "installStage1ATriggers(): 14 支觸發器（每 10 分鐘 Word/TXT/Muse/retryFallbackAiCases、每 30 分鐘官網新聞稿、每小時新聞與議員爬蟲、平日 09:00/13:45/17:30 戰報、假日 10:00/18:00 報平安、06:45 runExecMorningBrief、09:15 autoResolveExpiredGreenCases）"
+    one_time_repair_tools: ["repairMainSheetV420", "upgradeMuseStagingForSentinels23"]
 
 python_crawler:
   scripts/fetch_opinions.py:
@@ -136,7 +143,26 @@ script_properties_keys:
   line_and_alerts: ["LINE_CHANNEL_ACCESS_TOKEN", "LINE_ALLOWED_GROUP_ID", "LINE_ALLOWED_USER_IDS", "ALERT_EMAILS"]
   drive_and_sheets: ["DAILY_DOC_FOLDER_ID", "TV_BACKUP_FOLDER_ID", "SCREENSHOT_FOLDER_ID", "MUSE_STAGING_SHEET_ID"]
 
+cache_and_meta_keys:
+  cache_service:
+    - "CASES_PUBLIC_CACHE / AUTH_FAIL_COUNT_10M"
+    - "AI_CD_429_<model>_<keyLabel> / AI_CD_503_<model>"
+    - "EXEC_DIGEST_<md5> / EXEC_APIFY_CD_<md5>"
+    - "LINE_EV_<id> / LINE_URG_DEDUP_<key> / TV_RECENT_CASE_<userId>"
+    - "DAILY_DOC_INGEST_LOCK / MUSE_PULL_RUNNING_LOCK / MUSE_ERR_PUSH_<fp>"
+    - "PR_RSS_NOMATCH_<hash> / PR_NOMATCH_<cid>_<pr_id>"
+  system_meta:
+    - "DRY_RUN_MODE / SAME_EVENT_WINDOW_DAYS / AUTO_DISPATCH_MODE / SENIOR_RADAR_ENABLED"
+    - "MUSE_STATUS / MUSE_LAST_HEARTBEAT / MUSE_TIMEOUT_HOURS / MUSE_PULL_BATCH_LIMIT / SOCIAL_MAX_AGE_HOURS / NOTIFIED_MUSE_ERROR_HASHES"
+    - "PROCESSED_DOC_HASHES / PROCESSED_LINE_TXT_FINGERPRINTS"
+    - "LAST_CRAWLER_PING / LAST_2A_PING / LAST_AUTH_ALERT"
+    - "AI_FALLBACK_COUNT / AI_FALLBACK_DATE / AI_FALLBACK_TODAY"
+    - "BROAD_KEYWORDS_WARN / DELEGATE_STAFF_OFFICE_AUTH / OFFICE_AUTH_SENTINEL_2 / OFFICE_AUTH_SENTINEL_3"
+    - "PR_EXCLUDED_EXPOSURES"
+    - "EXEC_MORNING_BRIEF_JSON / EXEC_RADAR_HIDDEN_JSON / EXEC_RADAR_EXCLUDE_TERMS"
+    - "HOLIDAY_CALENDAR_ID / LAST_AUTO_RESOLVE_STATUS / AUTO_RESOLVE_ALERT_DATE"
+    - "USER_PREF_EXEC / USER_PREF_<seniorName>"
+
 active_backlog:
-  - "於 config.js 與 staff.html 實作人工派案『其他』單位（方案 A：選填自訂室別，存檔為 其他（XXX））"
-  - "將 System_Meta.DRY_RUN_MODE 切為 FALSE 正式上線，並確認部署檔名去除 *_2 尾綴"
+  - "將 System_Meta.DRY_RUN_MODE 切為 FALSE 正式上線，並確認 icons/ 6 張 PNG 就位與移除開發尾綴"
   - "低優先：替換 staff.html / review.html 殘留原生 confirm/prompt、清理 repairMainSheetV420、評估 04_IngestPipeline.gs 拆檔"
