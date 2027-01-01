@@ -24,6 +24,8 @@ SEARCH_FILTER = os.environ.get("SEARCH_FILTER", "recent").strip() or "recent"
 ENABLE_REPLY_DEEPDIVE = os.environ.get("ENABLE_REPLY_DEEPDIVE", "true").lower() == "true"
 DRY_RUN = os.environ.get("DRY_RUN", "false").lower() == "true"
 JOB_ID = os.environ.get("JOB_ID", "").strip()
+TARGET_MODE = os.environ.get("TARGET_MODE", "staff").strip().lower() or "staff"
+NOTIFY_LINE = os.environ.get("NOTIFY_LINE", "true").strip().lower() == "true"
 
 SEARCH_ACTOR_ID = "futurizerush~meta-threads-scraper"
 REPLIES_ACTOR_ID = "futurizerush~threads-replies-scraper-zh-tw"
@@ -164,11 +166,11 @@ def run_apify_actor(actor_id: str, run_input: Dict, timeout_sec: int = 300) -> L
 
 
 def strict_keyword_match(text: str, kw: str) -> bool:
-    """嚴格比對關鍵字（消除 Threads 單字拆解雜訊如『社』『子』誤中）"""
+    """嚴格比對關鍵字（消除 Threads 單字拆解雜訊，並將臺/台正規化）"""
     if not text or not kw:
         return False
-    t_low = text.lower()
-    terms = [p.strip().lower() for p in re.split(r"\s+", kw.strip()) if p.strip()]
+    t_low = text.replace("臺", "台").lower()
+    terms = [p.replace("臺", "台").strip().lower() for p in re.split(r"\s+", kw.strip()) if p.strip()]
     if not terms:
         return False
     return all(term in t_low for term in terms)
@@ -184,7 +186,7 @@ def report_urgent_crawl_result(
     summary: str = "",
     error_msg: str = "",
 ) -> None:
-    if DRY_RUN or not JOB_ID or not GAS_API_URL or not BOT_TOKEN:
+    if DRY_RUN or not NOTIFY_LINE or TARGET_MODE == "exec" or not JOB_ID or not GAS_API_URL or not BOT_TOKEN:
         return
     try:
         resp = requests.post(
@@ -207,6 +209,22 @@ def report_urgent_crawl_result(
         print(f"[REPORT] 回報脆急爬結果 ({JOB_ID})：HTTP {resp.status_code} {resp.text[:200]}", flush=True)
     except Exception as exc:
         print(f"[WARN] 回報脆急爬結果失敗：{exc}", flush=True)
+
+
+def push_to_exec_radar(rows: List[Dict], summary: str) -> None:
+    if DRY_RUN:
+        print(f"[DRY_RUN][EXEC] 略過寫入 Exec_Raw_Feed，預計寫入 {len(rows)} 筆｜{summary}", flush=True)
+        return
+    if not GAS_API_URL or not BOT_TOKEN:
+        raise RuntimeError("缺少環境變數 GAS_API_URL 或 BOT_TOKEN")
+    payload = {
+        "action": "push_exec_raw_feed",
+        "bot_token": BOT_TOKEN,
+        "items": rows,
+    }
+    resp = requests.post(GAS_API_URL, json=payload, timeout=90)
+    resp.raise_for_status()
+    print(f"[GAS] push_exec_raw_feed 回覆：{resp.json()}", flush=True)
 
 
 def push_to_gas_staging(rows: List[Dict], status_code: str, summary: str) -> None:
@@ -281,7 +299,8 @@ def main() -> None:
     seen_urls = state.setdefault("seen_urls", {})
     now_ts = now_taipei().timestamp()
 
-    print(f"=== 2B Apify 脆海巡啟動｜{mode_label}｜起始日 {start_date_str}｜DRY_RUN={DRY_RUN} ===", flush=True)
+    is_exec_mode = (TARGET_MODE == "exec")
+    print(f"=== Apify Threads 爬蟲啟動｜mode={TARGET_MODE}｜{mode_label}｜起始日 {start_date_str}｜DRY_RUN={DRY_RUN} ===", flush=True)
 
     search_input = {
         "keywords": keywords,
@@ -296,8 +315,9 @@ def main() -> None:
         raw_posts = run_apify_actor(SEARCH_ACTOR_ID, search_input, timeout_sec=360)
     except Exception as exc:
         print(f"[ERROR] Apify 主搜尋失敗：{exc}", flush=True)
-        push_to_gas_staging([], "ERROR", f"{mode_label} Apify 執行失敗：{exc}")
-        report_urgent_crawl_result("ERROR", 0, 0, 0, 0, "", str(exc))
+        if not is_exec_mode:
+            push_to_gas_staging([], "ERROR", f"{mode_label} Apify 執行失敗：{exc}")
+            report_urgent_crawl_result("ERROR", 0, 0, 0, 0, "", str(exc))
         raise
 
     print(f"[APIFY] 原始抓回 {len(raw_posts)} 筆貼文，開始本機嚴格濾噪...", flush=True)
@@ -315,13 +335,13 @@ def main() -> None:
         if not text:
             continue
 
-        # 嚴格關鍵字核對（排除 Threads 單字模糊匹配）
+        # 嚴格關鍵字核對（exec 模式不走高敏旁路，避免不相干貼文混入泡泡）
         if kw and not strict_keyword_match(text, kw):
-            if not DIRECT_HIGH_SENS_RE.search(text):
+            if is_exec_mode or not DIRECT_HIGH_SENS_RE.search(text):
                 continue
 
-        # 外縣市濾噪
-        if OTHER_COUNTY_RE.search(text) and not TAIPEI_GEO_RE.search(text):
+        # 外縣市濾噪（exec 趨勢雷達允許全國性房市／央行／內政部議題，僅 2B 擋外縣市）
+        if not is_exec_mode and OTHER_COUNTY_RE.search(text) and not TAIPEI_GEO_RE.search(text):
             continue
 
         pub_dt = parse_apify_utc_time(item.get("created_at"))
@@ -332,11 +352,13 @@ def main() -> None:
         display_name = str(item.get("display_name") or username).strip()
         post_code = str(item.get("post_code") or "").strip()
         post_url = normalize_threads_url(str(item.get("post_url") or ""), username, post_code)
-        if not post_url or post_url in seen_urls:
+        seen_key = f"exec:{post_url}" if is_exec_mode else post_url
+        if not post_url or seen_key in seen_urls:
             continue
 
         reply_cnt = int(item.get("reply_count") or 0)
         like_cnt = int(item.get("like_count") or 0)
+        repost_cnt = int(item.get("repost_count") or item.get("reshare_count") or 0)
         view_cnt = int(item.get("view_count") or 0)
 
         candidates.append({
@@ -346,8 +368,10 @@ def main() -> None:
             "url": post_url,
             "published_at": fmt_taipei(pub_dt) if pub_dt else fmt_taipei(now_taipei()),
             "content": text[:1800],
+            "seen_key": seen_key,
             "reply_count": reply_cnt,
             "like_count": like_cnt,
+            "repost_count": repost_cnt,
             "view_count": view_cnt,
             "media_inquiry": bool(MEDIA_INQUIRY_RE.search(text)),
             "media_comment": "",
@@ -355,55 +379,80 @@ def main() -> None:
         })
 
         # 第二段留言深挖門檻：留言 >= 3 則，或直接命中高敏詞
-        if ENABLE_REPLY_DEEPDIVE and (reply_cnt >= 3 or (reply_cnt >= 1 and DIRECT_HIGH_SENS_RE.search(text))):
+        if (not is_exec_mode) and ENABLE_REPLY_DEEPDIVE and (reply_cnt >= 3 or (reply_cnt >= 1 and DIRECT_HIGH_SENS_RE.search(text))):
             if post_url not in deepdive_urls and len(deepdive_urls) < 10:
                 deepdive_urls.append(post_url)
 
     # 執行第二段條件深挖留言
     reply_insights = deepdive_replies(deepdive_urls) if deepdive_urls else {}
 
-    staging_rows: List[Dict] = []
-    for c in candidates:
-        u = c["url"]
-        insight = reply_insights.get(u, {})
-        media_hits = insight.get("media_hits", [])
-        office_clues = insight.get("office_clues", [])
+    if is_exec_mode:
+        exec_rows: List[Dict] = []
+        sort_tag = "熱門TOP" if SEARCH_FILTER == "top" else "最新"
+        for c in candidates:
+            u = c["url"]
+            first_line = (c["content"].splitlines()[0].strip() if c["content"] else "")[:80]
+            note_str = f"[{sort_tag}｜讚{c['like_count']} 留{c['reply_count']} 轉{c['repost_count']}]"
+            exec_rows.append({
+                "collected_at": c["collected_at"],
+                "keyword": c["keyword"],
+                "source_type": "social",
+                "platform": "Threads",
+                "author": c["author"],
+                "title": first_line or c["content"][:80],
+                "content": c["content"],
+                "url": u,
+                "published_at": c["published_at"],
+                "note": note_str,
+            })
+            seen_urls[c["seen_key"]] = now_ts
 
-        if media_hits:
-            c["media_inquiry"] = True
-            c["media_comment"] = "；".join(media_hits[:2])
+        summary = f"[EXEC趨勢雷達] {mode_label} 原始 {len(raw_posts)} 筆 -> 濾後 {len(exec_rows)} 筆"
+        print(f"=== {summary} ===", flush=True)
+        push_to_exec_radar(exec_rows, summary)
+    else:
+        staging_rows: List[Dict] = []
+        for c in candidates:
+            u = c["url"]
+            insight = reply_insights.get(u, {})
+            media_hits = insight.get("media_hits", [])
+            office_clues = insight.get("office_clues", [])
 
-        extra_note = ""
-        if office_clues:
-            extra_note = "\n【留言補充線索】" + " / ".join(office_clues)
+            if media_hits:
+                c["media_inquiry"] = True
+                c["media_comment"] = "；".join(media_hits[:2])
 
-        engagement = f"讚:{c['like_count']} 回覆:{c['reply_count']} 瀏覽:{c['view_count']}"
-        staging_rows.append({
-            "platform": "Threads海巡",
-            "keyword": c["keyword"],
-            "author": c["author"],
-            "url": u,
-            "published_at": c["published_at"],
-            "content": c["content"] + extra_note,
-            "media_inquiry": "YES" if c["media_inquiry"] else "NO",
-            "media_comment": c["media_comment"],
-            "engagement_ref": engagement,
-            "collected_at": c["collected_at"],
-        })
-        seen_urls[u] = now_ts
+            extra_note = ""
+            if office_clues:
+                extra_note = "\n【留言補充線索】" + " / ".join(office_clues)
 
-    media_inq_cnt = sum(1 for r in staging_rows if r.get("media_inquiry") == "YES")
-    summary = f"{mode_label} 原始 {len(raw_posts)} 筆 -> 濾後 {len(staging_rows)} 筆（深挖留言 {len(deepdive_urls)} 篇）"
-    print(f"=== {summary} ===", flush=True)
-    push_to_gas_staging(staging_rows, "OK", summary)
-    report_urgent_crawl_result(
-        "OK",
-        raw_count=len(raw_posts),
-        inserted_count=len(staging_rows),
-        deepdive_count=len(deepdive_urls),
-        media_inquiry_count=media_inq_cnt,
-        summary=summary,
-    )
+            engagement = f"讚:{c['like_count']} 回覆:{c['reply_count']} 瀏覽:{c['view_count']}"
+            staging_rows.append({
+                "platform": "Threads海巡",
+                "keyword": c["keyword"],
+                "author": c["author"],
+                "url": u,
+                "published_at": c["published_at"],
+                "content": c["content"] + extra_note,
+                "media_inquiry": "YES" if c["media_inquiry"] else "NO",
+                "media_comment": c["media_comment"],
+                "engagement_ref": engagement,
+                "collected_at": c["collected_at"],
+            })
+            seen_urls[c["seen_key"]] = now_ts
+
+        media_inq_cnt = sum(1 for r in staging_rows if r.get("media_inquiry") == "YES")
+        summary = f"{mode_label} 原始 {len(raw_posts)} 筆 -> 濾後 {len(staging_rows)} 筆（深挖留言 {len(deepdive_urls)} 篇）"
+        print(f"=== {summary} ===", flush=True)
+        push_to_gas_staging(staging_rows, "OK", summary)
+        report_urgent_crawl_result(
+            "OK",
+            raw_count=len(raw_posts),
+            inserted_count=len(staging_rows),
+            deepdive_count=len(deepdive_urls),
+            media_inquiry_count=media_inq_cnt,
+            summary=summary,
+        )
     if not DRY_RUN:
         save_state(state)
 
