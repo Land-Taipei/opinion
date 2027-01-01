@@ -33,6 +33,14 @@ on:
         description: "急爬任務編號（由系統自動帶入，用於回報紀錄與 LINE 通知）"
         required: false
         default: ""
+      target_mode:
+        description: "目標模式（staff=幕僚2B / exec=長官趨勢雷達）"
+        required: false
+        default: "staff"
+      notify_line:
+        description: "完工是否推播 LINE（true / false）"
+        required: false
+        default: "true"
 
 jobs:
   crawl-threads:
@@ -60,7 +68,7 @@ jobs:
 
       - name: Run Apify Threads crawler
         env:
-          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          APIFY_TOKEN: ${{ (inputs.target_mode == 'exec' && secrets.APIFY_TOKEN_EXEC != '') && secrets.APIFY_TOKEN_EXEC || secrets.APIFY_TOKEN }}
           GAS_API_URL: ${{ secrets.GAS_API_URL }}
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           EXTRA_KEYWORDS: ${{ inputs.extra_keywords }}
@@ -70,4 +78,6 @@ jobs:
           ENABLE_REPLY_DEEPDIVE: ${{ inputs.enable_reply_deepdive }}
           DRY_RUN: ${{ inputs.dry_run }}
           JOB_ID: ${{ inputs.job_id || '' }}
+          TARGET_MODE: ${{ inputs.target_mode || 'staff' }}
+          NOTIFY_LINE: ${{ inputs.notify_line || 'true' }}
         run: python scripts/fetch_threads_apify.py
