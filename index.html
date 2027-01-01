@@ -227,6 +227,7 @@
           <button type="button" class="btn btn-primary btn-sm" id="radarSearchNowBtn">立即搜尋</button>
           <button type="button" class="btn btn-outline-secondary btn-sm" id="radarAiDigestBtn">AI 重點整理</button>
         </div>
+        <div id="radarSearchStatusHint" class="small text-muted mt-2 d-none"></div>
       </div>
 
       <div id="morningBriefCard" class="card border-0 shadow-sm p-3 mb-3 d-none" style="border-radius:14px; background:#FAF7F0;">
@@ -1285,11 +1286,20 @@
       } catch (e) {}
     }
 
-    document.getElementById('authSubmitBtn').addEventListener('click', () => {
+    document.getElementById('authSubmitBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('authSubmitBtn');
       const v = document.getElementById('keyInput').value.trim();
-      if (!v) return;
+      if (!v || btn.disabled) return;
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '驗證中…';
       localStorage.setItem(KEY_STORE, v);
-      fetchCases(true);
+      try {
+        await fetchCases(true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig || '進入';
+      }
     });
     document.getElementById('keyInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -1404,15 +1414,26 @@
     });
 
     document.getElementById('shareRadarSwitch').addEventListener('change', async (e) => {
-      const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'setSeniorRadarEnabled', view_key: getActiveKey(), enabled: e.target.checked })
-      });
-      const json = await res.json();
-      if (json.ok) {
-        seniorRadarEnabled = Boolean(json.senior_radar_enabled);
-        radarData.senior_radar_enabled = seniorRadarEnabled;
-        renderRadarUI();
+      const sw = e.target;
+      const nextVal = sw.checked;
+      sw.disabled = true;
+      try {
+        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'setSeniorRadarEnabled', view_key: getActiveKey(), enabled: nextVal })
+        });
+        const json = await res.json();
+        if (json.ok) {
+          seniorRadarEnabled = Boolean(json.senior_radar_enabled);
+          radarData.senior_radar_enabled = seniorRadarEnabled;
+          renderRadarUI();
+        } else {
+          sw.checked = !nextVal;
+        }
+      } catch (err) {
+        sw.checked = !nextVal;
+      } finally {
+        sw.disabled = false;
       }
     });
     document.getElementById('editBubblesBtn').addEventListener('click', () => {
@@ -1420,23 +1441,66 @@
       editBubblesModal.show();
     });
     document.getElementById('saveBubblesBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('saveBubblesBtn');
+      if (btn.disabled) return;
       const topics = document.getElementById('bubblesTextarea').value.split(/[,，\n]+/).map(s=>s.trim()).filter(Boolean).slice(0,10);
-      const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'saveExecTopics', view_key: getActiveKey(), topics })
-      });
-      const json = await res.json();
-      if (json.ok) { editBubblesModal.hide(); await fetchRadarData(); }
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '儲存中…';
+      try {
+        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'saveExecTopics', view_key: getActiveKey(), topics })
+        });
+        const json = await res.json();
+        if (json.ok) { editBubblesModal.hide(); await fetchRadarData(); }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig || '儲存泡泡';
+      }
     });
+    let radarSearchHintTimer = null;
     document.getElementById('radarSearchNowBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('radarSearchNowBtn');
       const kw = (document.getElementById('radarCustomKw').value || activeRadarTopic || '').trim();
-      if (!kw) return;
-      const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'execSearchTopicNow', view_key: getActiveKey(), keyword: kw, include_social: true })
-      });
-      const json = await res.json();
-      if (json.ok) await fetchRadarData();
+      if (!kw || btn.disabled) return;
+      const orig = btn.textContent;
+      const hintEl = document.getElementById('radarSearchStatusHint');
+      btn.disabled = true;
+      btn.textContent = '搜尋中…';
+      if (hintEl) {
+        hintEl.textContent = `正在搜尋「${kw}」主流新聞與 Threads 社群…`;
+        hintEl.classList.remove('d-none');
+      }
+      try {
+        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'execSearchTopicNow', view_key: getActiveKey(), keyword: kw, include_social: true })
+        });
+        const json = await res.json();
+        if (json.ok) {
+          await fetchRadarData();
+          if (hintEl) {
+            const addedNews = Number(json.news_added || 0);
+            const socialNote = json.social_dispatched ? 'Threads 社群背景搜尋中（約 1 分鐘後可按刷新）' : (json.social_note || '社群冷卻中');
+            hintEl.textContent = `「${kw}」搜尋完成：新增主流新聞 ${addedNews} 筆｜${socialNote}`;
+            hintEl.classList.remove('d-none');
+            if (radarSearchHintTimer) clearTimeout(radarSearchHintTimer);
+            radarSearchHintTimer = setTimeout(() => hintEl.classList.add('d-none'), 12000);
+          }
+        } else if (hintEl) {
+          hintEl.textContent = `搜尋失敗：${json.message || '請稍後再試'}`;
+          hintEl.classList.remove('d-none');
+        }
+      } catch (err) {
+        if (hintEl) {
+          hintEl.textContent = '連線逾時或異常，請稍後再試。';
+          hintEl.classList.remove('d-none');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig || '立即搜尋';
+      }
     });
     document.getElementById('radarAiDigestBtn').addEventListener('click', () => {
       const scope = activeRadarTopic || activeDigestScope || '';
