@@ -572,7 +572,7 @@
             <div class="col-12 col-md-8"><label class="form-label small text-muted mb-1">原始連結（選填）</label><input type="url" id="asUrl" class="form-control form-control-sm" /></div>
             <div class="col-12 col-md-4"><label class="form-label small text-muted mb-1">建立後狀態</label><select id="asStatus" class="form-select form-select-sm"><option value="已初審核可">直接派案（進追蹤中）</option><option value="待幕僚初審">先放「待幕僚初審」</option></select></div>
             <div class="col-4 col-md-3"><label class="form-label small text-muted mb-1">燈號</label><select id="asLight" class="form-select form-select-sm"><option value="紅燈">紅燈</option><option value="黃燈" selected>黃燈</option><option value="綠燈">綠燈</option></select></div>
-            <div class="col-4 col-md-4"><label class="form-label small text-muted mb-1">主辦單位</label><select id="asMainUnit" class="form-select form-select-sm"></select></div>
+            <div class="col-4 col-md-4"><label class="form-label small text-muted mb-1">主辦單位</label><select id="asMainUnit" class="form-select form-select-sm"></select><input type="text" id="asMainOtherInput" class="form-control form-control-sm mt-1 d-none" placeholder="自訂室別（選填，如：資訊室）" /></div>
             <div class="col-4 col-md-5"><label class="form-label small text-muted mb-1">行政區</label><select id="asDistrict" class="form-select form-select-sm"></select></div>
             <div class="col-12"><label class="form-label small text-muted mb-1">交辦內容／截圖文字摘要</label><textarea id="asContent" class="form-control form-control-sm" rows="3"></textarea></div>
             <div class="col-12 mt-1">
@@ -1166,6 +1166,17 @@
     function escapeHtml(str) { return decodeEntitiesText(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function isNoAssignUnit(u) { const s = String(u || ''); return s.includes('免派案') || s.includes('不強派'); }
     function formatUnitLabel(u) { return isNoAssignUnit(u) ? '免派案（趨勢參考）' : String(u || ''); }
+    function parseOtherUnit(u) {
+      const s = String(u || '').trim();
+      if (s === '其他') return { isOther: true, custom: '' };
+      const m = s.match(/^其他[（(]([^）)]*)[）)]$/);
+      if (m) return { isOther: true, custom: m[1].trim() };
+      return { isOther: false, custom: '' };
+    }
+    function buildOtherUnitValue(customText) {
+      const t = String(customText || '').trim().replace(/[（()）,，]/g, '');
+      return t ? `其他（${t}）` : '其他';
+    }
     function escapeRegExp(str) { return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
     function getLightClass(light) { return light === '紅燈' ? 'badge-light-red' : (light === '黃燈' ? 'badge-light-yellow' : 'badge-light-green'); }
     function getLightEmoji(light) { return light === '紅燈' ? '🔴' : (light === '黃燈' ? '🟡' : '🟢'); }
@@ -1237,13 +1248,14 @@
       setTimeout(() => { const el = document.getElementById(id); if (el) el.remove(); }, 5500);
     }
     function buildMainUnitOptionsHtml(selectedUnit = '') {
-      const sel = formatUnitLabel(selectedUnit);
+      const parsedOther = parseOtherUnit(selectedUnit);
+      const sel = parsedOther.isOther ? '其他' : formatUnitLabel(selectedUnit);
       const core = (window.WARROOM_CONFIG && window.WARROOM_CONFIG.CORE_UNITS) || CORE_CO_UNITS;
       const offices = OFFICE_CO_UNITS.filter(u => u !== '待確認地所');
       const opt = (u) => `<option value="${u}" ${sel === u ? 'selected' : ''}>${u}</option>`;
       return `<optgroup label="局本部與開發總隊">${core.map(opt).join('')}</optgroup>`
         + `<optgroup label="各地政事務所（轄區主辦）">${offices.map(opt).join('')}</optgroup>`
-        + `<optgroup label="其他">${opt('免派案（趨勢參考）')}</optgroup>`;
+        + `<optgroup label="其他">${opt('免派案（趨勢參考）')}${opt('其他')}</optgroup>`;
     }
     function initAssignOptions() {
       document.getElementById('asMainUnit').innerHTML = buildMainUnitOptionsHtml('開發總隊');
@@ -1726,7 +1738,10 @@
     }
 
     function renderFullCard(c, isLocked = false, isEmbedded = false) {
-      const curCoSet = new Set((c.co_units || '').split(',').map(s => s.trim()).filter(Boolean));
+      const curCoArr = (c.co_units || '').split(',').map(s => s.trim()).filter(Boolean);
+      const curCoSet = new Set(curCoArr);
+      const mainOtherInfo = parseOtherUnit(c.main_unit);
+      const coOtherFound = curCoArr.map(parseOtherUnit).find(x => x.isOther) || { isOther: false, custom: '' };
       const cid = escapeHtml(c.case_id);
       const flags = String(c.flags || '');
       const { keywords, cleanText } = parseAiReason(c.ai_reason);
@@ -1810,10 +1825,10 @@
           <details class="mb-3"><summary class="small text-primary" style="cursor:pointer;">展開原始內文${hitCount ? ` <span class="badge rounded-pill kw-pill ms-1">已標亮 ${hitCount} 處</span>` : ''}</summary><div class="mt-2 p-3 rounded bg-light small" style="white-space:pre-wrap;max-height:240px;overflow-y:auto;">${highlightedHtml}</div></details>
           <div class="row g-2 align-items-end border-top pt-3">
             <div class="col-6 col-md-2"><label class="form-label small text-muted mb-1">校正燈號</label><select class="form-select form-select-sm js-light">${['紅燈','黃燈','綠燈'].map(l => `<option value="${l}" ${c.light===l?'selected':''}>${l}</option>`).join('')}</select></div>
-            <div class="col-6 col-md-3"><div class="d-flex justify-content-between mb-1"><label class="form-label small text-muted mb-0">校正主辦單位</label><button type="button" class="btn btn-link p-0 small text-decoration-none js-btn-guide" style="font-size:12px;">${wrIcon('help')}分工速查</button></div><select class="form-select form-select-sm js-main-unit">${buildMainUnitOptionsHtml(c.main_unit)}</select></div>
+            <div class="col-6 col-md-3"><div class="d-flex justify-content-between mb-1"><label class="form-label small text-muted mb-0">校正主辦單位</label><button type="button" class="btn btn-link p-0 small text-decoration-none js-btn-guide" style="font-size:12px;">${wrIcon('help')}分工速查</button></div><select class="form-select form-select-sm js-main-unit">${buildMainUnitOptionsHtml(c.main_unit)}</select><input type="text" class="form-control form-control-sm mt-1 js-main-other-input ${mainOtherInfo.isOther ? '' : 'd-none'}" value="${escapeHtml(mainOtherInfo.custom)}" placeholder="自訂室別（選填，如：資訊室）" /></div>
             <div class="col-6 col-md-2"><label class="form-label small text-muted mb-1">行政區</label><select class="form-select form-select-sm js-district">${DISTRICTS.map(d => `<option value="${d}" ${c.district===d?'selected':''}>${d}</option>`).join('')}</select></div>
             <div class="col-12 col-md-5"><label class="form-label small text-muted mb-1">備註／請示說明</label><input type="text" class="form-control form-control-sm js-reason" /></div>
-            <div class="col-12 mt-2"><div class="d-flex flex-wrap gap-1 align-items-center js-co-box"><span class="small text-muted me-1">協辦：</span>${CORE_CO_UNITS.map(u => `<span class="badge rounded-pill px-2 py-1 co-chip ${curCoSet.has(u)?'active':''} ${c.main_unit===u?'d-none':''}" data-unit="${u}">${u}</span>`).join('')}<span class="badge rounded-pill px-2 py-1 office-toggle-btn js-office-toggle ${hasOfficeActive?'has-selected':''}">地所 ▾</span></div><div class="d-flex flex-wrap gap-1 mt-2 p-2 rounded bg-light border d-none js-office-box">${OFFICE_CO_UNITS.map(u => `<span class="badge rounded-pill px-2 py-1 co-chip ${curCoSet.has(u)?'active':''} ${c.main_unit===u?'d-none':''}" data-unit="${u}">${u}</span>`).join('')}</div></div>
+            <div class="col-12 mt-2"><div class="d-flex flex-wrap gap-1 align-items-center js-co-box"><span class="small text-muted me-1">協辦：</span>${CORE_CO_UNITS.map(u => `<span class="badge rounded-pill px-2 py-1 co-chip ${curCoSet.has(u)?'active':''} ${c.main_unit===u?'d-none':''}" data-unit="${u}">${u}</span>`).join('')}<span class="badge rounded-pill px-2 py-1 office-toggle-btn js-office-toggle ${hasOfficeActive?'has-selected':''}">地所 ▾</span><span class="badge rounded-pill px-2 py-1 co-chip js-co-other-chip ${coOtherFound.isOther?'active':''}" data-unit="其他">其他</span><input type="text" class="form-control form-control-sm js-co-other-input ${coOtherFound.isOther?'':'d-none'}" style="width:155px;" value="${escapeHtml(coOtherFound.custom)}" placeholder="協辦室別（選填）" /></div><div class="d-flex flex-wrap gap-1 mt-2 p-2 rounded bg-light border d-none js-office-box">${OFFICE_CO_UNITS.map(u => `<span class="badge rounded-pill px-2 py-1 co-chip ${curCoSet.has(u)?'active':''} ${c.main_unit===u?'d-none':''}" data-unit="${u}">${u}</span>`).join('')}</div></div>
             <div class="col-12 d-flex flex-wrap justify-content-end gap-2 mt-3 mobile-action-grid">
               <div class="btn-group"><button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">更多操作</button><ul class="dropdown-menu dropdown-menu-end small">
                 <li><button class="dropdown-item js-btn-open-merge" data-id="${cid}">${wrIcon('link')} 併入其他案件</button></li>
@@ -2198,11 +2213,23 @@
       document.querySelectorAll('.js-open-media').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); openMediaLinksModal(btn.dataset.id); }));
       document.querySelectorAll('.review-card').forEach(card => {
         const mainSel = card.querySelector('.js-main-unit');
+        const mainOtherInp = card.querySelector('.js-main-other-input');
         if (mainSel) mainSel.addEventListener('change', () => {
           const mv = mainSel.value;
-          card.querySelectorAll('.co-chip').forEach(ch => { if (ch.dataset.unit === mv) { ch.classList.remove('active'); ch.classList.add('d-none'); } else ch.classList.remove('d-none'); });
+          if (mainOtherInp) mainOtherInp.classList.toggle('d-none', mv !== '其他');
+          card.querySelectorAll('.co-chip').forEach(ch => {
+            if (ch.dataset.unit === mv && mv !== '其他') { ch.classList.remove('active'); ch.classList.add('d-none'); }
+            else ch.classList.remove('d-none');
+          });
         });
-        card.querySelectorAll('.co-chip').forEach(ch => ch.addEventListener('click', () => ch.classList.toggle('active')));
+        const coOtherInp = card.querySelector('.js-co-other-input');
+        card.querySelectorAll('.co-chip').forEach(ch => ch.addEventListener('click', () => {
+          ch.classList.toggle('active');
+          if (ch.classList.contains('js-co-other-chip') && coOtherInp) {
+            coOtherInp.classList.toggle('d-none', !ch.classList.contains('active'));
+            if (ch.classList.contains('active')) coOtherInp.focus();
+          }
+        }));
         const ot = card.querySelector('.js-office-toggle'), ob = card.querySelector('.js-office-box');
         if (ot && ob) ot.addEventListener('click', () => ob.classList.toggle('d-none'));
       });
@@ -2765,27 +2792,43 @@
     async function submitAssignment(forceCreate = false) {
       const title = document.getElementById('asTitle').value.trim();
       if (!title) { showToast('請輸入案件標題', 'warning'); return; }
-      const alertBox = document.getElementById('assignCollisionAlert');
+      const submitBtn = document.getElementById('asSubmitBtn');
       const forceBtn = document.getElementById('asForceBtn');
+      const activeBtn = forceCreate ? forceBtn : submitBtn;
+      if (activeBtn && activeBtn.disabled) return;
+      const origTxt = activeBtn ? activeBtn.textContent : '';
+      if (activeBtn) { activeBtn.disabled = true; activeBtn.textContent = '建立中…'; }
+      const alertBox = document.getElementById('assignCollisionAlert');
+      const rawAsUnit = document.getElementById('asMainUnit').value;
+      const finalAsUnit = rawAsUnit === '其他'
+        ? buildOtherUnitValue(document.getElementById('asMainOtherInput')?.value || '')
+        : rawAsUnit;
       const payload = {
         action: 'createAssignmentCase', staff_key: getAuthKey(), title,
         url: document.getElementById('asUrl').value.trim(), initial_status: document.getElementById('asStatus').value,
-        light: document.getElementById('asLight').value, main_unit: document.getElementById('asMainUnit').value,
+        light: document.getElementById('asLight').value, main_unit: finalAsUnit,
         district: document.getElementById('asDistrict').value, anchor_keywords: document.getElementById('asAnchor').value.trim(),
         related_case_id: document.getElementById('asRelatedId').value.trim(), content: document.getElementById('asContent').value.trim() || title,
         force_create: forceCreate,
         images: assignImages
       };
-      const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-      const json = await res.json();
-      if (!json.ok && json.code === 409) { alertBox.textContent = json.message; alertBox.classList.remove('d-none'); forceBtn.classList.remove('d-none'); return; }
-      if (!json.ok) { showToast(`立案失敗：${json.message}`, 'danger'); return; }
-      alertBox.classList.add('d-none'); forceBtn.classList.add('d-none');
-      ['asTitle','asUrl','asAnchor','asRelatedId','asContent'].forEach(id => document.getElementById(id).value = '');
-      assignImages = []; renderAssignImagePreviews();
-      assignModal.hide();
-      showToast(`已建立交辦案件 ${json.case_id}`, 'success');
-      await fetchCases(false);
+      try {
+        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+        const json = await res.json();
+        if (!json.ok && json.code === 409) { alertBox.textContent = json.message; alertBox.classList.remove('d-none'); forceBtn.classList.remove('d-none'); return; }
+        if (!json.ok) { showToast(`立案失敗：${json.message}`, 'danger'); return; }
+        alertBox.classList.add('d-none'); forceBtn.classList.add('d-none');
+        ['asTitle','asUrl','asAnchor','asRelatedId','asContent','asMainOtherInput'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        document.getElementById('asMainOtherInput')?.classList.add('d-none');
+        assignImages = []; renderAssignImagePreviews();
+        assignModal.hide();
+        showToast(`已建立交辦案件 ${json.case_id}`, 'success');
+        await fetchCases(false);
+      } catch (err) {
+        showToast(`連線異常：${err.message}`, 'danger');
+      } finally {
+        if (activeBtn) { activeBtn.disabled = false; activeBtn.textContent = origTxt; }
+      }
     }
 
     function batchResolveMarketNoise() {
@@ -2820,11 +2863,23 @@
 
     async function submitReview(caseId, decision, btnEl, mergeTargetId = '') {
       const card = document.getElementById('card_' + caseId);
+      const rawMainUnit = card?.querySelector('.js-main-unit')?.value || '';
+      const finalMainUnit = rawMainUnit === '其他'
+        ? buildOtherUnitValue(card?.querySelector('.js-main-other-input')?.value || '')
+        : rawMainUnit;
+      const finalCoUnits = card
+        ? Array.from(card.querySelectorAll('.co-chip.active:not(.d-none)')).map(el => {
+            if (el.dataset.unit === '其他') {
+              return buildOtherUnitValue(card.querySelector('.js-co-other-input')?.value || '');
+            }
+            return el.dataset.unit;
+          }).join(',')
+        : '';
       const payload = {
         action: 'reviewCase', staff_key: getAuthKey(), case_id: caseId, decision: decision,
         final_light: card?.querySelector('.js-light')?.value || '',
-        final_main_unit: card?.querySelector('.js-main-unit')?.value || '',
-        final_co_units: card ? Array.from(card.querySelectorAll('.co-chip.active:not(.d-none)')).map(el => el.dataset.unit).join(',') : '',
+        final_main_unit: finalMainUnit,
+        final_co_units: finalCoUnits,
         final_district: card?.querySelector('.js-district')?.value || '',
         reason: card?.querySelector('.js-reason')?.value.trim() || '',
         merge_target_id: mergeTargetId
@@ -3264,6 +3319,8 @@
 
     function openAssignModal() {
       initAssignOptions();
+      const asOtherInp = document.getElementById('asMainOtherInput');
+      if (asOtherInp) { asOtherInp.value = ''; asOtherInp.classList.add('d-none'); }
       document.getElementById('assignCollisionAlert').classList.add('d-none');
       document.getElementById('asForceBtn').classList.add('d-none');
       assignImages = []; renderAssignImagePreviews();
@@ -3336,6 +3393,14 @@
     document.getElementById('asImageInput').addEventListener('change', (e) => { addAssignFiles(e.target.files); e.target.value = ''; });
     document.getElementById('asAiPrefillBtn').addEventListener('click', runAssignAiPrefill);
     document.getElementById('assignModal').addEventListener('paste', (e) => { if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length) addAssignFiles(e.clipboardData.files); });
+    document.getElementById('asMainUnit').addEventListener('change', (e) => {
+      const inp = document.getElementById('asMainOtherInput');
+      if (inp) {
+        const isOther = e.target.value === '其他';
+        inp.classList.toggle('d-none', !isOther);
+        if (isOther) inp.focus();
+      }
+    });
     document.getElementById('asSubmitBtn').addEventListener('click', () => submitAssignment(false));
     document.getElementById('asForceBtn').addEventListener('click', () => submitAssignment(true));
     document.getElementById('confirmNoiseProceedBtn').addEventListener('click', executeBatchResolveMarketNoise);
