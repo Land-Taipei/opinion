@@ -1,7 +1,7 @@
 # TECH_MAP.yaml — 臺北市政府地政局「智慧輿情戰情室 V1.0」技術索引（v4.24 全實碼分段驗收定案版）
 meta:
   project: "taipei-land-warroom"
-  version: "V1.0 (v4.24_9 index / v4.24_1 staff / v4.24 config / v4.24_3 router / v4.24 apify-exec)"
+  version: "V1.0 (v4.24_9 index / v4.24_1 staff / v4.24 config / v4.24_4 router / v4.24 apify-exec)"
   updated_at: "2027-01-01"
   ssot_companion: "PROJECT_BRAIN.md"
   history_archive: "HISTORY.md"
@@ -116,13 +116,13 @@ gas_backend_files:
     private_helpers: ["handleGet2ATargets_", "handlePushStagingInbox_"]
 
   05_WebAppRouter.gs:
-    version: "v4.24_3 (分段驗收完成，4,304 行，93 函式)"
-    role: "Web App GET/POST 路由入口、六級通行碼驗證與方案 A 遮罩、四哨兵與趨勢雷達 API、長官雲端記憶、業務科自助閉環、14 支排程安裝"
+    version: "v4.24_4 (已對齊實碼，含趨勢雷達 06:30 晨前全軌＋白天每 3h 新聞排程)"
+    role: "Web App GET/POST 路由入口、六級通行碼驗證與方案 A 遮罩、四哨兵與趨勢雷達 API、長官雲端記憶、業務科自助閉環、16 支排程安裝"
     endpoints:
       doGet: ["listCases", "listOfficeCases", "listPressReleases", "listUrgentCrawlLogs", "getSentinelHubData", "getOfficeSentinelAccess", "listErrandData", "listExecRadarData"]
       doPost: ["LINE Webhook", "ingest_batch", "get_engine_config", "get_2a_targets", "push_staging_inbox", "push_exec_raw_feed", "report_urgent_crawl_result", "getImage", "reviewCase", "mergeCase", "unmergeCase", "run_ingest_now", "trigger_temp_keyword_crawl", "submitOfficeReview", "createAssignmentCase", "parseAssignmentImage", "officeReportFalsePositive", "officeCloseGreenCase", "officeMergeCase", "createPressRelease", "updatePressReleaseStatus", "scanPressCoverageNow", "removePressExposure", "saveTempKeywords", "saveTargetKeywords", "saveBroadWarnKeywords", "saveCoreKeywords", "saveOfficeSentinelAuth", "saveErrandKeywords", "clearErrandFeed", "saveExecTopics", "execSearchTopicNow", "generateExecAiDigest", "execCreateStaffCase", "hideExecRadarItem", "saveUserPrefs", "setAutoDispatchMode", "setSeniorRadarEnabled"]
     triggers:
-      - "installStage1ATriggers(): 14 支觸發器（每 10 分鐘 Word/TXT/Muse/retryFallbackAiCases、每 30 分鐘官網新聞稿、每小時新聞與議員爬蟲、平日 09:00/13:45/17:30 戰報、假日 10:00/18:00 報平安、06:45 runExecMorningBrief、09:15 autoResolveExpiredGreenCases）"
+      - "installStage1ATriggers(): 16 支觸發器（每 10 分鐘 Word/TXT/Muse/retryFallbackAiCases、每 30 分鐘官網新聞稿、每小時新聞與議員爬蟲、06:30 runExecPreMorningCrawl、06:45 runExecMorningBrief、白天每 3h runExecDaytimeNewsCrawl、平日 09:00/13:45/17:30 戰報、假日 10:00/18:00 報平安、09:15 autoResolveExpiredGreenCases）"
     one_time_repair_tools: ["repairMainSheetV420", "upgradeMuseStagingForSentinels23"]
 
 python_crawler:
