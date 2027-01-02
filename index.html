@@ -3,7 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>臺北市地政輿情戰情室</title>
+  <meta name="theme-color" content="#DCE8F2" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="地政輿情" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/index-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/index-180.png" />
   <link href="vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
   <style>
     :root { --bg-cream:#FFFDF9; --border-soft:#EAE5DC; --text-main:#2F2E2C; --accent-soft:#4A6B82; --red-bg:#FDECEC; --red-text:#B42318; --yellow-bg:#FEF6E0; --yellow-text:#9A6700; --green-bg:#E8F6EE; --green-text:#146C43; }
@@ -227,7 +236,6 @@
           <button type="button" class="btn btn-primary btn-sm" id="radarSearchNowBtn">立即搜尋</button>
           <button type="button" class="btn btn-outline-secondary btn-sm" id="radarAiDigestBtn">AI 重點整理</button>
         </div>
-        <div id="radarSearchStatusHint" class="small text-muted mt-2 d-none"></div>
       </div>
 
       <div id="morningBriefCard" class="card border-0 shadow-sm p-3 mb-3 d-none" style="border-radius:14px; background:#FAF7F0;">
@@ -524,6 +532,14 @@
     function escapeHtml(s) {
       return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
+    function safeHttpUrl(u) {
+      const s = String(u || '').trim();
+      return /^https?:\/\//i.test(s) ? s : '';
+    }
+    function formatTaipeiNowStr() {
+      const d = new Date(Date.now() + 8 * 3600 * 1000);
+      return d.toISOString().slice(0, 19).replace('T', ' ');
+    }
     function isNoAssignUnit(u) {
       const s = String(u || '');
       return s.includes('免派案') || s.includes('不強派');
@@ -637,7 +653,7 @@
               <div class="border rounded-3 p-3 mb-2 bg-white">
                 <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
                   <span class="badge rounded-pill v424-src-name ${badgeCls}">${escapeHtml(it.name)}</span>
-                  ${it.url ? `<a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" class="v424-src-link text-decoration-none">開啟連結 ↗</a>` : '<span class="small text-muted">無外部連結</span>'}
+                  ${safeHttpUrl(it.url) ? `<a href="${escapeHtml(safeHttpUrl(it.url))}" target="_blank" rel="noopener" class="v424-src-link text-decoration-none">開啟連結 ↗</a>` : '<span class="small text-muted">無外部連結</span>'}
                 </div>
                 <div class="v424-src-title">${escapeHtml(it.title || '（無標題）')}</div>
               </div>`).join('')}
@@ -975,7 +991,7 @@
           <div class="mb-2"><strong>主辦：</strong>${escapeHtml(c.main_unit || '')} ${c.co_units ? '｜<strong>協辦：</strong>' + escapeHtml(c.co_units) : ''}</div>
           <div class="p-2 rounded bg-light mb-2">${escapeHtml(c.summary_30 || '')}</div>
           <div class="mb-2" style="white-space:pre-wrap;max-height:220px;overflow-y:auto;">${escapeHtml(c.content || '')}</div>
-          ${c.url ? `<div class="mb-2"><a href="${escapeHtml(c.url)}" target="_blank" rel="noopener">開啟原文連結</a></div>` : ''}
+          ${safeHttpUrl(c.url) ? `<div class="mb-2"><a href="${escapeHtml(safeHttpUrl(c.url))}" target="_blank" rel="noopener">開啟原文連結</a></div>` : ''}
           ${revsSectionHtml}
           ${previewBoxHtml}`;
 
@@ -1098,7 +1114,7 @@
     }
     function hideExecCases(cids, labelText) {
       if (roleMode !== 'exec' || !Array.isArray(cids) || !cids.length) return;
-      const nowIso = new Date().toISOString().slice(0, 19).replace('T', ' ');
+      const nowIso = formatTaipeiNowStr();
       const prevMap = {};
       const nextHidden = Object.assign({}, userPrefs.hidden || {});
       cids.forEach(cid => {
@@ -1165,7 +1181,9 @@
         }
         radarData = json;
         renderRadarUI();
-      } catch (e) {}
+      } catch (e) {
+        document.getElementById('radarFeedList').innerHTML = `<div class="alert alert-warning small text-center py-3">載入趨勢雷達失敗：${escapeHtml(e.message || '請稍後重試')}</div>`;
+      }
     }
 
     function renderRadarUI() {
@@ -1228,7 +1246,7 @@
               <span><strong>${escapeHtml(it.platform || it.source_type || '新聞')}</strong>｜${escapeHtml(it.keyword || '')}</span>
               <span>${escapeHtml((it.published_at || it.collected_at || '').slice(5, 16))}</span>
             </div>
-            <div class="card-title-lg">${it.url ? `<a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" class="text-decoration-none text-dark">${escapeHtml(it.title || it.content)}</a>` : escapeHtml(it.title || it.content)}</div>
+            <div class="card-title-lg">${safeHttpUrl(it.url) ? `<a href="${escapeHtml(safeHttpUrl(it.url))}" target="_blank" rel="noopener" class="text-decoration-none text-dark">${escapeHtml(it.title || it.content)}</a>` : escapeHtml(it.title || it.content)}</div>
             <div class="d-flex justify-content-between align-items-center gap-2 mt-1">
               <div class="small text-muted">${escapeHtml(it.note || '')}</div>
               ${canHideRadar ? `<button type="button" class="v424-exec-hide-btn js-hide-radar-item flex-shrink-0" data-idx="${idx}">隱藏</button>` : ''}
@@ -1257,17 +1275,24 @@
       }
     }
 
-    async function fetchCases(isManual = false) {
-      const key = getActiveKey();
+    async function fetchCases(isManual = false, manualKey = '') {
+      const key = String(manualKey || getActiveKey() || '').trim();
       if (!key) { document.getElementById('authOverlay').classList.remove('d-none'); return; }
+      const authBtn = document.getElementById('authSubmitBtn');
+      if (isManual && authBtn) { authBtn.disabled = true; authBtn.textContent = '驗證中…'; }
       try {
         const res = await fetch(`${window.WARROOM_CONFIG.GAS_API_URL}?action=listCases&view_key=${encodeURIComponent(key)}`);
         const json = await res.json();
         if (!json.ok) {
           document.getElementById('authOverlay').classList.remove('d-none');
-          if (isManual) { document.getElementById('authError').textContent = json.message || '通行碼不正確'; document.getElementById('authError').classList.remove('d-none'); }
+          if (isManual) {
+            document.getElementById('authError').textContent = json.message || '通行碼不正確';
+            document.getElementById('authError').classList.remove('d-none');
+          }
           return;
         }
+        if (manualKey) localStorage.setItem(KEY_STORE, manualKey);
+        document.getElementById('authError').classList.add('d-none');
         document.getElementById('authOverlay').classList.add('d-none');
         roleMode = json.role_mode || 'view';
         seniorName = json.senior_name || '';
@@ -1283,23 +1308,24 @@
 
         applyRoleChrome();
         renderCasesSection();
-      } catch (e) {}
+      } catch (e) {
+        if (isManual) {
+          document.getElementById('authError').textContent = `連線失敗：${e.message || '請稍後再試'}`;
+          document.getElementById('authError').classList.remove('d-none');
+        } else {
+          document.getElementById('casesListBox').innerHTML = `<div class="alert alert-warning small text-center py-3">連線失敗：${escapeHtml(e.message || '請按上方刷新重試')}</div>`;
+        }
+      } finally {
+        if (isManual && authBtn) { authBtn.disabled = false; authBtn.textContent = '進入'; }
+      }
     }
 
-    document.getElementById('authSubmitBtn').addEventListener('click', async () => {
+    document.getElementById('authSubmitBtn').addEventListener('click', () => {
       const btn = document.getElementById('authSubmitBtn');
+      if (btn && btn.disabled) return;
       const v = document.getElementById('keyInput').value.trim();
-      if (!v || btn.disabled) return;
-      const orig = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = '驗證中…';
-      localStorage.setItem(KEY_STORE, v);
-      try {
-        await fetchCases(true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = orig || '進入';
-      }
+      if (!v) return;
+      fetchCases(true, v);
     });
     document.getElementById('keyInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -1313,6 +1339,7 @@
     });
     document.getElementById('logoutBtn').addEventListener('click', () => {
       [KEY_STORE, OFFICE_KEY_STORE, STAFF_KEY_STORE].forEach(k => localStorage.removeItem(k));
+      try { sessionStorage.removeItem(DIGEST_STORE_KEY); } catch (e) {}
       location.reload();
     });
     document.getElementById('refreshBtn').addEventListener('click', async () => {
@@ -1414,26 +1441,15 @@
     });
 
     document.getElementById('shareRadarSwitch').addEventListener('change', async (e) => {
-      const sw = e.target;
-      const nextVal = sw.checked;
-      sw.disabled = true;
-      try {
-        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
-          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'setSeniorRadarEnabled', view_key: getActiveKey(), enabled: nextVal })
-        });
-        const json = await res.json();
-        if (json.ok) {
-          seniorRadarEnabled = Boolean(json.senior_radar_enabled);
-          radarData.senior_radar_enabled = seniorRadarEnabled;
-          renderRadarUI();
-        } else {
-          sw.checked = !nextVal;
-        }
-      } catch (err) {
-        sw.checked = !nextVal;
-      } finally {
-        sw.disabled = false;
+      const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'setSeniorRadarEnabled', view_key: getActiveKey(), enabled: e.target.checked })
+      });
+      const json = await res.json();
+      if (json.ok) {
+        seniorRadarEnabled = Boolean(json.senior_radar_enabled);
+        radarData.senior_radar_enabled = seniorRadarEnabled;
+        renderRadarUI();
       }
     });
     document.getElementById('editBubblesBtn').addEventListener('click', () => {
@@ -1441,66 +1457,23 @@
       editBubblesModal.show();
     });
     document.getElementById('saveBubblesBtn').addEventListener('click', async () => {
-      const btn = document.getElementById('saveBubblesBtn');
-      if (btn.disabled) return;
       const topics = document.getElementById('bubblesTextarea').value.split(/[,，\n]+/).map(s=>s.trim()).filter(Boolean).slice(0,10);
-      const orig = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = '儲存中…';
-      try {
-        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
-          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'saveExecTopics', view_key: getActiveKey(), topics })
-        });
-        const json = await res.json();
-        if (json.ok) { editBubblesModal.hide(); await fetchRadarData(); }
-      } finally {
-        btn.disabled = false;
-        btn.textContent = orig || '儲存泡泡';
-      }
+      const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'saveExecTopics', view_key: getActiveKey(), topics })
+      });
+      const json = await res.json();
+      if (json.ok) { editBubblesModal.hide(); await fetchRadarData(); }
     });
-    let radarSearchHintTimer = null;
     document.getElementById('radarSearchNowBtn').addEventListener('click', async () => {
-      const btn = document.getElementById('radarSearchNowBtn');
       const kw = (document.getElementById('radarCustomKw').value || activeRadarTopic || '').trim();
-      if (!kw || btn.disabled) return;
-      const orig = btn.textContent;
-      const hintEl = document.getElementById('radarSearchStatusHint');
-      btn.disabled = true;
-      btn.textContent = '搜尋中…';
-      if (hintEl) {
-        hintEl.textContent = `正在搜尋「${kw}」主流新聞與 Threads 社群…`;
-        hintEl.classList.remove('d-none');
-      }
-      try {
-        const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
-          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'execSearchTopicNow', view_key: getActiveKey(), keyword: kw, include_social: true })
-        });
-        const json = await res.json();
-        if (json.ok) {
-          await fetchRadarData();
-          if (hintEl) {
-            const addedNews = Number(json.news_added || 0);
-            const socialNote = json.social_dispatched ? 'Threads 社群背景搜尋中（約 1 分鐘後可按刷新）' : (json.social_note || '社群冷卻中');
-            hintEl.textContent = `「${kw}」搜尋完成：新增主流新聞 ${addedNews} 筆｜${socialNote}`;
-            hintEl.classList.remove('d-none');
-            if (radarSearchHintTimer) clearTimeout(radarSearchHintTimer);
-            radarSearchHintTimer = setTimeout(() => hintEl.classList.add('d-none'), 12000);
-          }
-        } else if (hintEl) {
-          hintEl.textContent = `搜尋失敗：${json.message || '請稍後再試'}`;
-          hintEl.classList.remove('d-none');
-        }
-      } catch (err) {
-        if (hintEl) {
-          hintEl.textContent = '連線逾時或異常，請稍後再試。';
-          hintEl.classList.remove('d-none');
-        }
-      } finally {
-        btn.disabled = false;
-        btn.textContent = orig || '立即搜尋';
-      }
+      if (!kw) return;
+      const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'execSearchTopicNow', view_key: getActiveKey(), keyword: kw, include_social: true })
+      });
+      const json = await res.json();
+      if (json.ok) await fetchRadarData();
     });
     document.getElementById('radarAiDigestBtn').addEventListener('click', () => {
       const scope = activeRadarTopic || activeDigestScope || '';

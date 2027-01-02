@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>原始貼文牆｜北市地政智慧輿情戰情室</title>
+  <meta name="theme-color" content="#DCE8F2" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/index-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/index-180.png" />
   <link href="vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
   <style>
     :root { --bg-cream:#FFFDF9; --card-bg:#FFFFFF; --border-soft:#EAE5DC; --text-main:#2F2E2C; --accent-soft:#4A6B82; }
@@ -117,6 +123,7 @@
         <button type="button" class="btn btn-outline-secondary btn-sm wr-fs-btn wr-fs-btn-compact" data-font-scale-btn title="字級：標準（點擊切換 A／A+／A++）">A</button>
         <button id="refreshBtn" class="btn btn-outline-secondary btn-sm px-2 text-nowrap" title="重新整理"><i data-ico="refresh" data-ico-cls="wr-ico-only"></i><span class="d-none d-md-inline ms-1">重新整理</span></button>
         <a id="backBtn" href="staff.html" class="btn btn-outline-primary btn-sm px-2 text-nowrap"><i data-ico="return"></i><span class="d-none d-sm-inline">返回戰情室</span><span class="d-sm-none">返回</span></a>
+        <button id="logoutBtn" type="button" class="btn btn-link btn-sm text-muted text-decoration-none px-1 text-nowrap">登出</button>
       </div>
     </div>
   </nav>
@@ -303,6 +310,7 @@
       }
     }
     function escapeHtml(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function safeHttpUrl(u) { const s = String(u || '').trim(); return /^https?:\/\//i.test(s) ? s : ''; }
     function showToast(msg, type='success') {
       const id = 't_' + Date.now();
       document.getElementById('toastArea').insertAdjacentHTML('afterbegin', `<div id="${id}" class="alert alert-${type} py-2 px-3 small mb-2">${escapeHtml(msg)}</div>`);
@@ -522,7 +530,7 @@
             ${f.title ? `<div class="card-title-lg mb-1">${escapeHtml(f.title)}</div>` : ''}
             <div class="small text-secondary mb-2" style="white-space:pre-wrap;">${escapeHtml(f.content)}</div>
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-              ${f.url ? `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="small text-decoration-none">${wrIcon("link")} 開啟原文連結</a>` : '<span></span>'}
+              ${safeHttpUrl(f.url) ? `<a href="${escapeHtml(safeHttpUrl(f.url))}" target="_blank" rel="noopener" class="small text-decoration-none">${wrIcon("link")} 開啟原文連結</a>` : '<span></span>'}
               <a href="${prefillUrl}" class="btn btn-outline-primary btn-sm py-0 px-2">${wrIcon("arrow-right")} 轉送${isStaff ? '正式立案' : '本科補登'}</a>
             </div>
           </div>`;
@@ -541,6 +549,12 @@
     }
 
     document.getElementById('authSubmitBtn').addEventListener('click', () => loadErrandData(document.getElementById('keyInput').value.trim()));
+    document.getElementById('keyInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); loadErrandData(document.getElementById('keyInput').value.trim()); } });
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      [STAFF_KEY_STORE, VIEW_KEY_STORE, OFFICE_KEY_STORE].forEach(k => localStorage.removeItem(k));
+      try { sessionStorage.removeItem('WARROOM_EXEC_DIGEST_CACHE_V1'); } catch (e) {}
+      window.location.href = 'index.html';
+    });
     document.getElementById('refreshBtn').addEventListener('click', () => loadErrandData());
     document.getElementById('feedSearchInput').addEventListener('input', renderFeed);
     document.getElementById('feedUnitFilter').addEventListener('change', renderFeed);
@@ -661,6 +675,9 @@
       if (json.ok) await loadErrandData();
     });
 
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    }
     loadErrandData();
   </script>
 </body>
