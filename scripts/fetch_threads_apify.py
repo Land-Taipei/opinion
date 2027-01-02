@@ -11,7 +11,6 @@ import requests
 TAIPEI_TZ = timezone(timedelta(hours=8))
 BASE_DIR = Path(__file__).resolve().parent
 STATE_DIR = BASE_DIR / "state"
-STATE_PATH = STATE_DIR / "threads_apify_state.json"
 
 APIFY_TOKEN = os.environ.get("APIFY_TOKEN", "").strip()
 GAS_API_URL = os.environ.get("GAS_API_URL", "").strip()
@@ -26,11 +25,12 @@ DRY_RUN = os.environ.get("DRY_RUN", "false").lower() == "true"
 JOB_ID = os.environ.get("JOB_ID", "").strip()
 TARGET_MODE = os.environ.get("TARGET_MODE", "staff").strip().lower() or "staff"
 NOTIFY_LINE = os.environ.get("NOTIFY_LINE", "true").strip().lower() == "true"
+STATE_PATH = STATE_DIR / ("threads_apify_exec_state.json" if TARGET_MODE == "exec" else "threads_apify_state.json")
 
 SEARCH_ACTOR_ID = "futurizerush~meta-threads-scraper"
 REPLIES_ACTOR_ID = "futurizerush~threads-replies-scraper-zh-tw"
 
-# 2B 預設 14 組高敏詞（與 MUSE 2B 基準對齊）
+# 2B 預設 15 組高敏詞（與 MUSE 2B 基準對齊）
 DEFAULT_KEYWORDS = [
     "北市地政局",
     "地政事務所 台北",

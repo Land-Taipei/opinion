@@ -170,7 +170,7 @@ def parse_rss_feed(url: str, source_name: str, headers: Dict, timeout: int) -> L
         link = (node.findtext("link") or "").strip()
         desc_raw = node.findtext("description") or ""
         desc = BeautifulSoup(desc_raw, "html.parser").get_text(" ", strip=True)
-        pub_dt = extract_date_from_url(link) or parse_any_datetime(node.findtext("pubDate"))
+        pub_dt = parse_any_datetime(node.findtext("pubDate")) or extract_date_from_url(link)
         if title and link:
             items.append({
                 "source_type": "網路新聞",
@@ -235,8 +235,9 @@ def parse_news_sitemap(url: str, source_name: str, headers: Dict, timeout: int, 
     return items
 
 
-def build_gnews_rss_url(query: str) -> str:
-    encoded = urllib.parse.quote_plus(f"{query} when:2d")
+def build_gnews_rss_url(query: str, max_age_days: int = 3) -> str:
+    days = max(1, min(14, int(max_age_days or 3)))
+    encoded = urllib.parse.quote_plus(f"{query} when:{days}d")
     return f"https://news.google.com/rss/search?q={encoded}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"
 
 
@@ -383,10 +384,11 @@ def report_urgent_crawl_result(
         print(f"[WARN] 回報急爬結果失敗：{exc}", flush=True)
 
 
-def post_ingest_batch(items: List[Dict], batch_size: int = 5) -> Tuple[int, int, int]:
+def post_ingest_batch(items: List[Dict], batch_size: int = 5) -> Tuple[int, int, int, List[str]]:
     total_inserted = 0
     total_filtered = 0
     failed_batches = 0
+    succeeded_urls: List[str] = []
     for i in range(0, len(items), batch_size):
         batch_no = i // batch_size + 1
         chunk = items[i : i + batch_size]
@@ -398,8 +400,15 @@ def post_ingest_batch(items: List[Dict], batch_size: int = 5) -> Tuple[int, int,
             )
             resp.raise_for_status()
             res = resp.json()
+            if not res.get("ok"):
+                failed_batches += 1
+                print(f"[WARN] [BATCH {batch_no}] GAS 回傳失敗（不計入 seen_urls）：{res.get('message', res)}", flush=True)
+                continue
             total_inserted += int(res.get("inserted", 0))
             total_filtered += int(res.get("filtered_out", 0))
+            for it in chunk:
+                if it.get("url"):
+                    succeeded_urls.append(it["url"])
             print(
                 f"[BATCH {batch_no}] 送出 {len(chunk)} 則 -> "
                 f"入庫 {res.get('inserted', 0)} / 濾除 {res.get('filtered_out', 0)} / 重複 {res.get('skipped_dup', 0)}",
@@ -407,8 +416,8 @@ def post_ingest_batch(items: List[Dict], batch_size: int = 5) -> Tuple[int, int,
             )
         except Exception as exc:
             failed_batches += 1
-            print(f"[WARN] [BATCH {batch_no}] 送出異常（已略過續跑下一批）：{exc}", flush=True)
-    return total_inserted, total_filtered, failed_batches
+            print(f"[WARN] [BATCH {batch_no}] 送出異常（不計入 seen_urls，續跑下一批）：{exc}", flush=True)
+    return total_inserted, total_filtered, failed_batches, succeeded_urls
 
 
 def main() -> None:
@@ -455,7 +464,7 @@ def main() -> None:
         try:
             for kw in temp_kws:
                 q_str = kw if ("台北" in kw or "臺北" in kw or "北市" in kw) else f"{kw} (台北 OR 北市)"
-                g_url = build_gnews_rss_url(q_str)
+                g_url = build_gnews_rss_url(q_str, max_age_days)
                 fetched = parse_rss_feed(g_url, f"臨時急爬:{kw}", headers, timeout)
                 total_raw_fetched += len(fetched)
                 print(f"[TEMP_CRAWL] 關鍵字「{kw}」原始抓取 {len(fetched)} 則（單詞上限 {MAX_ITEMS_PER_TEMP_KW} 則）", flush=True)
@@ -472,7 +481,6 @@ def main() -> None:
                     text = f"{item.get('title', '')}\n{item.get('content', '')}"
                     if OTHER_COUNTY_RE.search(text) and not TAIPEI_GEO_RE.search(text):
                         continue
-                    seen_urls[u_key] = now_ts
                     kept_for_kw += 1
                     urgent_to_send.append({
                         "source_type": "網路新聞",
@@ -486,13 +494,18 @@ def main() -> None:
                         "skip_keyword_gate": True,
                     })
             print(f"=== 臨時急爬篩選完成：準備送出 {len(urgent_to_send)} 則至 GAS ===", flush=True)
-            ins, flt, failed = (0, 0, 0)
+            ins, flt, failed, ok_urls = (0, 0, 0, [])
             if urgent_to_send:
-                ins, flt, failed = post_ingest_batch(urgent_to_send, batch_size=batch_size)
+                ins, flt, failed, ok_urls = post_ingest_batch(urgent_to_send, batch_size=batch_size)
+                for u in ok_urls:
+                    seen_urls[url_hash(u)] = now_ts
                 print(f"=== 臨時急爬入庫完成：入庫 {ins} 則／AI 濾除 {flt} 則／異常批次 {failed} ===", flush=True)
             save_state(state)
             summary_str = f"原始 {total_raw_fetched} 筆 -> 入庫 {ins} 筆（濾除 {flt} 筆）"
-            report_urgent_crawl_result("OK", total_raw_fetched, ins, flt, summary_str)
+            if failed > 0:
+                report_urgent_crawl_result("ERROR", total_raw_fetched, ins, flt, summary_str, f"有 {failed} 個批次送出失敗（已入庫 {ins} 筆）")
+            else:
+                report_urgent_crawl_result("OK", total_raw_fetched, ins, flt, summary_str)
             print("=== crawler_state.json 已儲存完成（臨時急爬結束） ===", flush=True)
             return
         except Exception as exc:
@@ -501,7 +514,7 @@ def main() -> None:
 
     # 2. Google News 主題分包查詢
     for gq in cfg_yaml.get("gnews_topic_queries", []):
-        g_url = build_gnews_rss_url(gq["query"])
+        g_url = build_gnews_rss_url(gq["query"], max_age_days)
         fetched = parse_rss_feed(g_url, gq["name"], headers, timeout)
         print(f"[SOURCE] {gq['name']}: 原始抓取 {len(fetched)} 則", flush=True)
         raw_candidates.extend(fetched)
@@ -521,14 +534,14 @@ def main() -> None:
                 fetched.extend(parse_news_sitemap(u, sname, headers, timeout, cutoff_dt))
         elif stype == "gnews_site":
             q = f"site:{src['site_domain']} {src.get('extra_query', '')}".strip()
-            fetched.extend(parse_rss_feed(build_gnews_rss_url(q), sname, headers, timeout))
+            fetched.extend(parse_rss_feed(build_gnews_rss_url(q, max_age_days), sname, headers, timeout))
         elif stype == "ptt_home_sale":
             fetched = fetch_ptt_home_sale(src.get("board", "home-sale"), int(src.get("pages", 3)), headers, timeout)
 
         # 若主要媒體抓到 0 筆且有設定 fallback_domain，自動降級改走 Google News site:
         if len(fetched) == 0 and src.get("fallback_domain"):
             fb_q = f"site:{src['fallback_domain']} (台北 OR 北市 OR 地政)"
-            fetched = parse_rss_feed(build_gnews_rss_url(fb_q), f"{sname}(備援)", headers, timeout)
+            fetched = parse_rss_feed(build_gnews_rss_url(fb_q, max_age_days), f"{sname}(備援)", headers, timeout)
             print(f"[FALLBACK] {sname} 切換備援抓取：{len(fetched)} 則", flush=True)
         else:
             print(f"[SOURCE] {sname}: 原始抓取 {len(fetched)} 則", flush=True)
@@ -546,11 +559,12 @@ def main() -> None:
         else:
             raw_candidates.extend(fetched)
 
-    # 4. 本機硬篩、3 天時間窗與 URL 去重
+    # 4. 本機硬篩、3 天時間窗與 URL 去重（僅於批次成功後才寫入 seen_urls）
     to_send: List[Dict] = []
+    batch_seen_keys = set()
     for item in raw_candidates:
         u_key = url_hash(item["url"])
-        if u_key in seen_urls:
+        if u_key in seen_urls or u_key in batch_seen_keys:
             continue
 
         pub_dt = item.get("published_dt")
@@ -560,7 +574,7 @@ def main() -> None:
         if not pass_local_hard_filter(item, include_kws, exclude_kws, high_priority_names):
             continue
 
-        seen_urls[u_key] = now_ts
+        batch_seen_keys.add(u_key)
         flags = item.get("flags", "")
         if pub_dt is None:
             flags = (flags + " [無原始發文日]").strip()
@@ -605,7 +619,9 @@ def main() -> None:
 
     print(f"\n=== 篩選完成：準備分批送出 {len(to_send)} 則至 GAS（每批 {batch_size} 則） ===", flush=True)
     if to_send:
-        ins, flt, failed = post_ingest_batch(to_send, batch_size=batch_size)
+        ins, flt, failed, ok_urls = post_ingest_batch(to_send, batch_size=batch_size)
+        for u in ok_urls:
+            seen_urls[url_hash(u)] = now_ts
         print(f"=== 本輪入庫完成：入庫 {ins} 則／AI 濾除 {flt} 則／異常批次 {failed} ===", flush=True)
 
     if zero_yield_alerts:
