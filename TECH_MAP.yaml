@@ -1,12 +1,12 @@
 # TECH_MAP.yaml — 臺北市政府地政局「智慧輿情戰情室 V1.0」技術索引（v4.24 全實碼分段驗收定案版）
 meta:
   project: "taipei-land-warroom"
-  version: "V1.0 (v4.24_9 index / v4.24_1 staff / v4.24 config / v4.24_4 router / v4.24 apify-exec)"
-  updated_at: "2027-01-01"
+  version: "V1.0 (v4.24_10 index / v4.24_3 staff / v4.24_2 errand / v4.24_6 router / v4.24_1 gas-03-04-04b-04d & crawlers)"
+  updated_at: "2027-01-02"
   ssot_companion: "PROJECT_BRAIN.md"
   history_archive: "HISTORY.md"
   deployment:
-    frontend: "GitHub Pages (https://shiro710304-eng.github.io/taipei-land-warroom/)"
+    frontend: "GitHub Pages (https://land-taipei.github.io/opinion/)"
     backend: "Google Apps Script Web App"
     database: "Google Sheets (14 sheets main + Isolated Muse_Staging)"
     crawler: "GitHub Actions (Python 3, GAS workflow_dispatch 遠端觸發)"
@@ -30,7 +30,7 @@ frontend_files:
     local_storage_keys: ["WARROOM_FONT_SCALE"] # 0=標準, 1=A+(+1.5px), 2=A++(+3px)，跨分頁同步
 
   index.html:
-    version: "v4.24_9 (已對齊實碼，1,547 行)"
+    version: "v4.24_10 (已對齊實碼，1,520 行；補 PWA/no-referrer/safeHttpUrl/驗證後存碼/台北時區)"
     role: "統一登入入口與長官／總覽戰情室（支援首長／副首長與核稿／一般總覽／業務科總覽）"
     features:
       - "精簡登入頁（支援 Enter 鍵送出與『驗證中…』防連點）與六級角色自動分流"
@@ -66,7 +66,7 @@ frontend_files:
     native_dialog_debt: "window.prompt (L930 回報誤抓原因)、window.confirm (L944 綠燈自行結案)（無 alert）"
 
   errand.html:
-    version: "v4.24_1 (已對齊實碼)"
+    version: "v4.24_2 (已對齊實碼，684 行；補 PWA/no-referrer/safeHttpUrl/Enter登入/登出鈕)"
     role: "哨兵 3 號原始貼文牆（幕僚全部可見／獲授權業務科僅見本科分流）"
     features:
       - "追蹤關鍵字詞表管理（新增／RECENT-TOP-BOTH 切換／CSV 匯出與智慧編碼匯入／進階條件）"
