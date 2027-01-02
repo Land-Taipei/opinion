@@ -42,6 +42,10 @@ on:
         required: false
         default: "true"
 
+concurrency:
+  group: fetch-threads-apify-${{ inputs.target_mode || 'staff' }}
+  cancel-in-progress: false
+
 jobs:
   crawl-threads:
     runs-on: ubuntu-latest
@@ -56,15 +60,15 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install requests
+        run: pip install -r scripts/requirements.txt
 
       - name: Restore threads state cache
         uses: actions/cache@v4
         with:
-          path: scripts/state/threads_apify_state.json
-          key: threads-apify-state-${{ github.run_id }}
+          path: scripts/state/threads_apify_${{ inputs.target_mode == 'exec' && 'exec_' || '' }}state.json
+          key: threads-apify-${{ inputs.target_mode || 'staff' }}-state-${{ github.run_id }}
           restore-keys: |
-            threads-apify-state-
+            threads-apify-${{ inputs.target_mode || 'staff' }}-state-
 
       - name: Run Apify Threads crawler
         env:

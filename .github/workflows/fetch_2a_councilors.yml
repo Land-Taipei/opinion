@@ -26,6 +26,10 @@ on:
         default: "72"
         type: string
 
+concurrency:
+  group: fetch-2a-councilors
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -45,7 +49,7 @@ jobs:
       - name: Install dependencies & Playwright Chromium
         run: |
           pip install -r scripts/requirements.txt
-          pip install playwright
+          pip install "playwright>=1.45,<2"
           playwright install chromium --with-deps
 
       - name: Run 2A Councilor Canary Crawler (Playwright)
@@ -74,5 +78,6 @@ jobs:
           git add scripts/state/councilor_2a_state.json || true
           if ! git diff --cached --quiet; then
             git commit -m "chore(2a): update councilor_2a_state.json"
+            git pull --rebase --autostash origin main
             git push
           fi
