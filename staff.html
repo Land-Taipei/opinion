@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>幕僚初審與 AI 校正台｜北市地政智慧輿情戰情室</title>
     <meta name="theme-color" content="#F5E2C6" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -1122,6 +1123,8 @@
     const PAIN_POINT_RE = /(地政局|地政事務所|開發總隊|松山地政|古亭地政|建成地政|士林地政|中山地政|大安地政|檢舉|申訴|違規|紅單|蓋牌|詐騙|地面師|刁難|踢皮球)/;
 
     let allCases = [];
+    let hasLoadedResolved = false;
+    let hasVerifiedAuth = false;
     let allPressReleases = [];
     let activeTab = '待幕僚初審';
     let currentRoleMode = 'staff';
@@ -1460,7 +1463,7 @@
         if (!json.ok) { showToast(`併案失敗：${json.message}`, 'danger'); return; }
         mergeCaseModal.hide();
         showToast(`已將 ${pendingMergeSubId} 併入 ${json.mother_case_id}（累計 ${json.media_count} 家媒體）`, 'success');
-        await fetchCases(false);
+        await fetchCases(false, { skipAux: true });
       } catch (err) {
         showToast(`連線異常：${err.message}`, 'danger');
       } finally {
@@ -1490,7 +1493,7 @@
         }
         mediaModal.hide();
         showToast(`${json.message || '已解除併案並恢復為獨立案件'}`, 'success');
-        await fetchCases(false);
+        await fetchCases(false, { skipAux: true });
       } catch (err) {
         showToast(`連線異常：${err.message}`, 'danger');
         if (btnEl) { btnEl.disabled = false; btnEl.textContent = orig; }
@@ -1975,8 +1978,14 @@
       const clearBtn = document.getElementById('globalSearchClearBtn');
       if (clearBtn) clearBtn.classList.remove('d-none');
       if (statusEl) {
-        statusEl.innerHTML = `${wrIcon('search', 'wr-ico-blue')} 跨狀態全域搜尋結果：共找到 <strong>${matched.length}</strong> 筆案件（涵蓋待初審、追蹤中、觀察中、已解決與已併案）`;
+        const histBtnHtml = !hasLoadedResolved
+          ? ` <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 ms-2" id="loadResolvedForSearchBtn">載入歷史已結案</button>`
+          : '';
+        const scopeText = hasLoadedResolved ? '涵蓋待初審、追蹤中、觀察中、已解決與已併案' : '目前僅搜尋進行中案件';
+        statusEl.innerHTML = `${wrIcon('search', 'wr-ico-blue')} 跨狀態全域搜尋結果：共找到 <strong>${matched.length}</strong> 筆案件（${scopeText}）${histBtnHtml}`;
         statusEl.classList.remove('d-none');
+        const lBtn = document.getElementById('loadResolvedForSearchBtn');
+        if (lBtn) lBtn.addEventListener('click', () => fetchCases(false, { includeResolved: true }));
       }
 
       document.getElementById('allFilterBar').classList.add('d-none');
@@ -2381,7 +2390,7 @@
         showToast(`已刪除誤抓並加入排除清單${extraTip}`, 'success');
         await fetchPressReleases();
         if (json.cleaned_case_id) {
-          await fetchCases(false);
+          await fetchCases(false, { skipAux: true });
         }
       } catch (e) {
         showToast(`刪除連線異常：${e.message}`, 'danger');
@@ -2823,7 +2832,7 @@
         assignImages = []; renderAssignImagePreviews();
         assignModal.hide();
         showToast(`已建立交辦案件 ${json.case_id}`, 'success');
-        await fetchCases(false);
+        await fetchCases(false, { skipAux: true });
       } catch (err) {
         showToast(`連線異常：${err.message}`, 'danger');
       } finally {
@@ -2855,7 +2864,7 @@
         confirmNoiseModal.hide();
         pendingNoiseIds = [];
         showToast(`已批次歸檔 ${ids.length} 筆免派案案件`, 'success');
-        await fetchCases(false);
+        await fetchCases(false, { skipAux: true });
       } finally {
         btn.disabled = false; btn.textContent = orig;
       }
@@ -2890,7 +2899,72 @@
         const json = await res.json();
         if (!json.ok) { showToast(`處理失敗：${json.message}`, 'danger'); btnEl.disabled = false; btnEl.textContent = orig; return; }
         showToast(`${caseId} 處理完成｜${json.calibration}`, 'success');
-        await fetchCases(false);
+
+        // 併案會連動母案媒體家數與標籤，採靜默重抓並保留捲軸位置
+        if (mergeTargetId) {
+          await fetchCases(false, { includeResolved: hasLoadedResolved, preserveScroll: true, silent: true });
+          return;
+        }
+
+        // 穩健版原地更新：確認寫入成功後直接更新記憶體並原地移除／更新卡片，不清空畫面、捲軸不動
+        const idx = allCases.findIndex(x => x.case_id === caseId);
+        if (idx !== -1) {
+          if (decision === 'delete_fp' || decision === 'delete_direct') {
+            allCases.splice(idx, 1);
+            selectedBatchIds.delete(caseId);
+          } else {
+            const c = allCases[idx];
+            if (payload.final_light) c.light = payload.final_light;
+            if (payload.final_main_unit) c.main_unit = payload.final_main_unit;
+            if (decision === 'approve' || decision === 'spokesperson_return' || decision === 'override_approve') {
+              c.co_units = payload.final_co_units;
+              if (payload.final_district) c.district = payload.final_district;
+            }
+            if (decision === 'resolve' || decision === 'escalate_spokesperson') {
+              selectedBatchIds.delete(caseId);
+            }
+            if (typeof json.review_status === 'string' && json.review_status) {
+              c.review_status = json.review_status;
+            } else if (decision === 'approve' || decision === 'spokesperson_return' || decision === 'override_approve' || decision === 'return_for_revision') {
+              c.review_status = '已初審核可';
+            } else if (decision === 'set_observing') {
+              c.review_status = '觀察中';
+            } else if (decision === 'resolve') {
+              c.review_status = '已解決';
+            } else if (decision === 'escalate_spokesperson') {
+              c.review_status = '待發言人裁示';
+            }
+            if (typeof json.flags === 'string') {
+              c.flags = json.flags;
+            }
+          }
+        }
+
+        updateTabBadges();
+        const stillInTab = (() => {
+          if (decision === 'delete_fp' || decision === 'delete_direct') return false;
+          if (activeTab === 'ALL' || isGlobalSearchActive()) return true;
+          const updated = allCases.find(x => x.case_id === caseId);
+          return Boolean(updated && updated.review_status === activeTab);
+        })();
+
+        const shell = card ? (card.closest('.compact-card-shell') || card) : null;
+        if (!stillInTab && shell) {
+          shell.style.transition = 'opacity 0.18s ease, transform 0.18s ease';
+          shell.style.opacity = '0';
+          shell.style.transform = 'translateX(12px)';
+          setTimeout(() => {
+            shell.remove();
+            updateBatchBarUI();
+            if (!document.querySelector('#cardList .review-card, #cardList .compact-card-shell')) {
+              renderCards();
+            }
+          }, 180);
+        } else {
+          const savedY = window.scrollY;
+          renderCards();
+          requestAnimationFrame(() => window.scrollTo(0, savedY));
+        }
       } catch (err) { showToast(`連線異常：${err.message}`, 'danger'); btnEl.disabled = false; btnEl.textContent = orig; }
     }
 
@@ -3215,19 +3289,50 @@
         const res = await fetch(window.WARROOM_CONFIG.GAS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'run_ingest_now', staff_key: getAuthKey(), target }) });
         const json = await res.json();
         renderIngestResultBanner('done', json);
-        if (json.ok) await fetchCases(false);
+        if (json.ok) await fetchCases(false, { skipAux: true });
       } catch (err) {
         renderIngestResultBanner('done', { ok: false, message: err.message });
       } finally { if (btn) { btn.disabled = false; btn.innerHTML = orig; } }
     }
 
-    async function fetchCases(isManualSubmit = false) {
+    function updateTabBadges() {
+      const pendingCnt = allCases.filter(c => c.review_status === '待幕僚初審').length;
+      document.getElementById('pendingCountBadge').textContent = `待審 ${pendingCnt}`;
+      const pTabB = document.getElementById('pendingTabBadge');
+      if (pTabB) { pTabB.textContent = pendingCnt; pTabB.classList.toggle('d-none', pendingCnt === 0); }
+      const trackingCnt = allCases.filter(c => c.review_status === '已初審核可' && !isNoAssignUnit(c.main_unit)).length;
+      const tTabB = document.getElementById('trackingTabBadge');
+      if (tTabB) { tTabB.textContent = trackingCnt; tTabB.classList.toggle('d-none', trackingCnt === 0); }
+      const spokeCnt = allCases.filter(c => c.review_status === '待發言人裁示').length;
+      const spBadge = document.getElementById('spokespersonBadge'); spBadge.textContent = spokeCnt; spBadge.classList.toggle('d-none', spokeCnt === 0);
+      const obsCnt = allCases.filter(c => c.review_status === '觀察中').length;
+      const obBadge = document.getElementById('observingBadge'); obBadge.textContent = obsCnt; obBadge.classList.toggle('d-none', obsCnt === 0);
+      return spokeCnt;
+    }
+
+    async function fetchCases(isManualSubmit = false, opts = {}) {
       const key = getAuthKey(); if (!key) { document.getElementById('authOverlay').classList.remove('d-none'); return; }
-      document.getElementById('loadingBox').classList.remove('d-none'); document.getElementById('cardList').innerHTML = ''; document.getElementById('emptyBox').classList.add('d-none');
+      const wantResolved = Boolean(opts.includeResolved || activeTab === '已解決' || activeTab === 'ALL');
+      const silent = Boolean(opts.silent);
+      const savedScrollY = opts.preserveScroll ? window.scrollY : 0;
+
+      if (!silent) {
+        document.getElementById('loadingBox').classList.remove('d-none');
+        document.getElementById('cardList').innerHTML = '';
+        document.getElementById('emptyBox').classList.add('d-none');
+      }
+
+      // 首次驗證通過前不提前平行發輔助請求（防輸錯通行碼放大告警）；已驗證後維持三軌並發
+      if (!opts.skipAux && hasVerifiedAuth) {
+        fetchPressReleases();
+        fetchUrgentCrawlLogs();
+      }
+
       try {
-        const res = await fetch(`${window.WARROOM_CONFIG.GAS_API_URL}?action=listCases&include_resolved=1&view_key=${encodeURIComponent(key)}`);
+        const res = await fetch(`${window.WARROOM_CONFIG.GAS_API_URL}?action=listCases&include_resolved=${wantResolved ? '1' : '0'}&view_key=${encodeURIComponent(key)}`);
         const json = await res.json();
         if (!json.ok) {
+          hasVerifiedAuth = false;
           localStorage.removeItem(STAFF_KEY_STORE);
           document.getElementById('authOverlay').classList.remove('d-none');
           if (isManualSubmit) {
@@ -3238,32 +3343,30 @@
           }
           return;
         }
+        const wasVerified = hasVerifiedAuth;
+        hasVerifiedAuth = true;
         authFailCount = 0;
         document.getElementById('authError').classList.add('d-none');
         document.getElementById('authOverlay').classList.add('d-none');
+        if (!wasVerified && !opts.skipAux) {
+          fetchPressReleases();
+          fetchUrgentCrawlLogs();
+        }
         currentRoleMode = json.role_mode || 'staff';
         autoDispatchMode = Boolean(json.auto_dispatch_mode);
         syncAutoDispatchBtnUI();
         allCases = Array.isArray(json.data) ? json.data : [];
-        const pendingCnt = allCases.filter(c => c.review_status === '待幕僚初審').length;
-        document.getElementById('pendingCountBadge').textContent = `待審 ${pendingCnt}`;
-        const pTabB = document.getElementById('pendingTabBadge');
-        if (pTabB) { pTabB.textContent = pendingCnt; pTabB.classList.toggle('d-none', pendingCnt === 0); }
-        const trackingCnt = allCases.filter(c => c.review_status === '已初審核可' && !isNoAssignUnit(c.main_unit)).length;
-        const tTabB = document.getElementById('trackingTabBadge');
-        if (tTabB) { tTabB.textContent = trackingCnt; tTabB.classList.toggle('d-none', trackingCnt === 0); }
-        const spokeCnt = allCases.filter(c => c.review_status === '待發言人裁示').length;
-        const spBadge = document.getElementById('spokespersonBadge'); spBadge.textContent = spokeCnt; spBadge.classList.toggle('d-none', spokeCnt === 0);
-        const obsCnt = allCases.filter(c => c.review_status === '觀察中').length;
-        const obBadge = document.getElementById('observingBadge'); obBadge.textContent = obsCnt; obBadge.classList.toggle('d-none', obsCnt === 0);
+        hasLoadedResolved = wantResolved;
+        const spokeCnt = updateTabBadges();
         if (currentRoleMode === 'approver' && spokeCnt > 0 && !hasAutoSwitchedApproverTab) {
           hasAutoSwitchedApproverTab = true;
           activeTab = '待發言人裁示';
           document.querySelectorAll('#statusTabs .nav-link').forEach(t => t.classList.toggle('active', t.dataset.status === activeTab));
         }
         renderCards();
-        fetchPressReleases();
-        fetchUrgentCrawlLogs();
+        if (opts.preserveScroll) {
+          requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+        }
         applyUrlPrefillIfPresent();
       } catch (err) { document.getElementById('loadingBox').innerHTML = `<span class="text-danger">連線失敗：${escapeHtml(err.message)}</span>`; }
     }
@@ -3328,9 +3431,11 @@
     }
 
     function doLogout() {
+      hasVerifiedAuth = false;
       localStorage.removeItem(STAFF_KEY_STORE);
       localStorage.removeItem(VIEW_KEY_STORE);
       localStorage.removeItem(OFFICE_KEY_STORE);
+      try { sessionStorage.removeItem('WARROOM_EXEC_DIGEST_CACHE_V1'); } catch (e) {}
       window.location.href = 'index.html';
     }
 
@@ -3428,8 +3533,8 @@
     document.getElementById('keyInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitAuth(); });
     document.getElementById('logoutBtn').addEventListener('click', doLogout);
     document.getElementById('logoutBtnMobile').addEventListener('click', doLogout);
-    document.getElementById('refreshBtn').addEventListener('click', () => fetchCases(false));
-    document.getElementById('refreshBtnMobile').addEventListener('click', () => fetchCases(false));
+    document.getElementById('refreshBtn').addEventListener('click', () => fetchCases(false, { includeResolved: activeTab === '已解決' || activeTab === 'ALL' }));
+    document.getElementById('refreshBtnMobile').addEventListener('click', () => fetchCases(false, { includeResolved: activeTab === '已解決' || activeTab === 'ALL' }));
 
     // 批次通知快選事件
     document.getElementById('batchSelectAllBtn').addEventListener('click', () => {
@@ -3472,7 +3577,16 @@
       setTimeout(() => { btn.innerHTML = `${wrIcon('clipboard')} 一鍵複製通知文字`; }, 1800);
     });
 
-    document.querySelectorAll('#statusTabs .nav-link').forEach(tab => tab.addEventListener('click', () => { document.querySelectorAll('#statusTabs .nav-link').forEach(t => t.classList.remove('active')); tab.classList.add('active'); activeTab = tab.dataset.status; renderCards(); }));
+    document.querySelectorAll('#statusTabs .nav-link').forEach(tab => tab.addEventListener('click', () => {
+      document.querySelectorAll('#statusTabs .nav-link').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeTab = tab.dataset.status;
+      if ((activeTab === '已解決' || activeTab === 'ALL') && !hasLoadedResolved) {
+        fetchCases(false, { includeResolved: true, skipAux: true });
+      } else {
+        renderCards();
+      }
+    }));
     document.querySelectorAll('#allSubFilterGroup button').forEach(btn => btn.addEventListener('click', () => { document.querySelectorAll('#allSubFilterGroup button').forEach(b => { b.classList.remove('active', 'btn-dark'); b.classList.add('btn-outline-dark'); }); btn.classList.add('active', 'btn-dark'); btn.classList.remove('btn-outline-dark'); allSubFilter = btn.dataset.sub; renderCards(); }));
     document.getElementById('globalSearchInput').addEventListener('input', renderCards);
     document.getElementById('globalUnitFilter').addEventListener('change', renderCards);
